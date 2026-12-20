@@ -177,10 +177,43 @@ export const updatePayments = async (
   }) as Promise<{ store: StoreSummary }>;
 };
 
+export interface StoreDomain {
+  id: string
+  hostname: string
+  url: string
+  status: 'pending' | 'active' | 'failed'
+  /** What the seller adds at their DNS provider. The CNAME comes first. */
+  dns_records: { type: string; name: string; value: string }[]
+  instructions: string
+  errors: string[]
+}
+
+export const getDomains = async (storeId: string) => {
+  const { domains } = (await apiFetch(`/stores/${storeId}/domains`)) as { domains: StoreDomain[] };
+  return domains;
+};
+
 /** The shop's own domain, if one is connected and working. */
 export const getActiveDomainUrl = async (storeId: string): Promise<string | null> => {
-  const { domains } = (await apiFetch(`/stores/${storeId}/domains`)) as { domains: { url: string; status: string }[] };
-  return domains.find((d) => d.status === 'active')?.url ?? null;
+  return (await getDomains(storeId)).find((d) => d.status === 'active')?.url ?? null;
+};
+
+export const addDomain = async (storeId: string, hostname: string) => {
+  const { domain } = (await apiFetch(`/stores/${storeId}/domains`, {
+    method: 'POST',
+    body: JSON.stringify({ hostname }),
+  })) as { domain: StoreDomain };
+  return domain;
+};
+
+/** Asks Cloudflare whether the domain is ready yet. */
+export const refreshDomain = async (storeId: string, domainId: string) => {
+  const { domain } = (await apiFetch(`/stores/${storeId}/domains/${domainId}/refresh`, { method: 'POST' })) as { domain: StoreDomain };
+  return domain;
+};
+
+export const removeDomain = async (storeId: string, domainId: string) => {
+  await apiFetch(`/stores/${storeId}/domains/${domainId}`, { method: 'DELETE' });
 };
 
 export const publishStore = async (storeId: string, publish: boolean) => {

@@ -2,6 +2,7 @@ import { FormEvent, ReactNode, useEffect, useMemo, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { DomainSettings } from '../components/DomainSettings'
 import { OrderDetails } from '../components/OrderDetails'
 import { PaymentOptions } from '../components/PaymentOptions'
 import { PhoneInput } from '../components/PhoneInput'
@@ -936,6 +937,14 @@ export default function Dashboard() {
                   </button>
                 </div>
               </div>
+
+              {activeStore && (
+                <DomainSettings
+                  key={activeStore.id}
+                  storeId={activeStore.id}
+                  onActiveUrl={(url) => setCustomDomain({ storeId: activeStore.id, url })}
+                />
+              )}
 
               {activeStore && (
                 <section aria-labelledby="danger-zone" className="rounded-2xl border border-red-200 bg-white p-4 sm:p-6">
