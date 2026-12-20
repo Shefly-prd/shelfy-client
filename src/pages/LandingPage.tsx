@@ -6,6 +6,7 @@ import {
   ProductsPreview,
   StorefrontPreview,
 } from '../components/LandingPreviews'
+import { sellerUrl } from '../lib/site'
 
 interface Feature {
   id: string
@@ -88,7 +89,7 @@ function StartStoreLink({
 
   return (
     <Link
-      to="/signup"
+      to={sellerUrl('/signup')}
       className={`items-center justify-center whitespace-nowrap rounded-[8px] font-semibold transition-colors ${sizing} ${colors} ${className || 'inline-flex'}`}
     >
       Start your store
@@ -130,7 +131,7 @@ export default function LandingPage() {
 
           <div className="ml-auto flex items-center gap-2 sm:gap-6">
             <Link
-              to="/login"
+              to={sellerUrl('/login')}
               className={`hidden rounded-[4px] text-[15px] font-medium text-[#4a5b70] transition-colors hover:text-[#0b2340] sm:block ${FOCUS}`}
             >
               Log in
@@ -176,7 +177,7 @@ export default function LandingPage() {
                   {link.label}
                 </a>
               ))}
-              <Link to="/login" className={`block py-4 text-base font-medium ${FOCUS}`}>
+              <Link to={sellerUrl('/login')} className={`block py-4 text-base font-medium ${FOCUS}`}>
                 Log in
               </Link>
             </div>
@@ -285,10 +286,10 @@ export default function LandingPage() {
                 {link.label}
               </a>
             ))}
-            <Link to="/login" className={`rounded-[4px] hover:text-[#0b2340] ${FOCUS}`}>
+            <Link to={sellerUrl('/login')} className={`rounded-[4px] hover:text-[#0b2340] ${FOCUS}`}>
               Log in
             </Link>
-            <Link to="/signup" className={`rounded-[4px] hover:text-[#0b2340] ${FOCUS}`}>
+            <Link to={sellerUrl('/signup')} className={`rounded-[4px] hover:text-[#0b2340] ${FOCUS}`}>
               Start your store
             </Link>
           </nav>

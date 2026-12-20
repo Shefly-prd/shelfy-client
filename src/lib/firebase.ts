@@ -1,7 +1,6 @@
 import { getApps, initializeApp } from 'firebase/app'
 import {
   GoogleAuthProvider,
-  OAuthProvider,
   getAuth,
   isSignInWithEmailLink,
   sendSignInLinkToEmail,
@@ -101,18 +100,6 @@ export async function signInWithGoogle() {
     return await extractIdentity(credential)
   } catch (err) {
     throw formatFirebaseError(err, 'Google sign-in')
-  }
-}
-
-export async function signInWithApple() {
-  try {
-    const provider = new OAuthProvider('apple.com')
-    provider.addScope('email')
-    provider.addScope('name')
-    const credential = await signInWithPopup(auth, provider)
-    return await extractIdentity(credential)
-  } catch (err) {
-    throw formatFirebaseError(err, 'Apple sign-in')
   }
 }
 

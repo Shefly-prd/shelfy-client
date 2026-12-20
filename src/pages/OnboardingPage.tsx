@@ -28,7 +28,6 @@ export default function OnboardingPage() {
       countryCode={countryCode}
       onCountryChange={setCountryCode}
       onGoogle={() => {}}
-      onApple={() => {}}
       loading={false}
       hideProviders
       onBack={() => navigate(-1)}

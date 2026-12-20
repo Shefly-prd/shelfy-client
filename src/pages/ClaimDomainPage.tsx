@@ -13,7 +13,6 @@ export default function ClaimDomainPage() {
       countryCode={auth.countryCode}
       onCountryChange={auth.setCountryCode}
       onGoogle={auth.handleGoogle}
-      onApple={auth.handleApple}
       loading={auth.loading}
       hideProviders={isSubdomainStep}
     >

@@ -6,7 +6,6 @@ import {
   getStoredSignInEmail,
   isEmailSignInLink,
   sendEmailSignInLink,
-  signInWithApple,
   signInWithGoogle,
 } from './firebase'
 import { EMPTY_PHONE, PhoneValue, toInternational } from './phone'
@@ -177,10 +176,10 @@ export function useAuthForm(mode: 'login' | 'signup' | 'claim') {
     }
   }
 
-  const handleOAuth = async (provider: 'google' | 'apple') => {
+  const handleGoogle = async () => {
     setLoading(true)
     try {
-      const identity = provider === 'google' ? await signInWithGoogle() : await signInWithApple()
+      const identity = await signInWithGoogle()
       await completeSession(identity.idToken, identity.name)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Unable to sign in.')
@@ -207,7 +206,6 @@ export function useAuthForm(mode: 'login' | 'signup' | 'claim') {
     availabilityReason,
     handleEmailSubmit,
     handleSubdomainSubmit,
-    handleGoogle: () => handleOAuth('google'),
-    handleApple: () => handleOAuth('apple'),
+    handleGoogle,
   }
 }
