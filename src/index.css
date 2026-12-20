@@ -1,0 +1,91 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Google Font loaded via index.html preconnect + stylesheet */
+:root {
+  --font-inter: 'Inter', sans-serif;
+  --brand-blue: #2563eb;
+  --brand-blue-hover: #1d4ed8;
+  --brand-blue-light: #eff6ff;
+  --brand-dark: #1e293b;
+  --brand-gray: #64748b;
+  --brand-light-gray: #f1f5f9;
+  --brand-border: #dbe3ee;
+  --brand-success: #10b981;
+  --brand-error: #ef4444;
+}
+
+/* Global styles */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-inter);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: #f8fafc;
+  color: var(--brand-dark);
+  line-height: 1.6;
+}
+
+/* Landing page typeface; the rest of the app stays on Inter */
+.landing {
+  font-family: 'Schibsted Grotesk', var(--font-inter);
+}
+
+.material-symbols-rounded {
+  font-variation-settings: 'FILL' 0, 'wght' 450, 'GRAD' 0, 'opsz' 24;
+  user-select: none;
+  line-height: 1;
+}
+
+@keyframes slide-over-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+.slide-over {
+  animation: slide-over-in 0.2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide-over {
+    animation: none;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Finger-sized controls on phones, tablets and touch screens */
+@media (max-width: 1023px), (pointer: coarse) {
+  .tap {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* Swipeable strips */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* iOS zooms the page when a focused field's text is under 16px */
+@media (max-width: 1023px) {
+  input,
+  textarea {
+    font-size: 16px !important;
+  }
+}

@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.tsbuildinfo
+
+# Local settings and secrets (.env.production only holds the public API address, so it is kept)
+.env
+.env.local
+.env.*.local
+
+# Vercel
+.vercel/
+
+# Logs
+*.log
+
+# Editors and system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
