@@ -14,7 +14,8 @@ const env = (import.meta as { env?: Record<string, string | undefined> }).env ||
 
 export const firebaseConfig = {
   apiKey: env.VITE_FIREBASE_API_KEY || 'AIzaSyCMDj39kR_YtwSwQWlsrT20fQH0vRPtGHU',
-  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || 'shelfy-eb897.firebaseapp.com',
+  // Shown in the Google popup. Needs the /__/auth rewrite in vercel.json and this address in Google's redirect URIs.
+  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || 'account.shefly.store',
   projectId: env.VITE_FIREBASE_PROJECT_ID || 'shelfy-eb897',
   storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || 'shelfy-eb897.firebasestorage.app',
   messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || '291312548642',
