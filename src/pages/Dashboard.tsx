@@ -1,5 +1,6 @@
 import { FormEvent, ReactNode, useEffect, useMemo, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
+import Avatar from 'boring-avatars'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { DomainSettings } from '../components/DomainSettings'
@@ -8,6 +9,8 @@ import { PaymentOptions } from '../components/PaymentOptions'
 import { PhoneInput } from '../components/PhoneInput'
 import { ProductEditor } from '../components/ProductEditor'
 import { Select } from '../components/Select'
+import { SkeletonImage } from '../components/SkeletonImage'
+import { StoreDesigner } from '../components/StoreDesigner'
 import {
   getActiveDomainUrl,
   getCurrentUser,
@@ -24,20 +27,28 @@ import {
   updateOrderStatus,
   updateStore,
 } from '../lib/api'
+import { TEMPLATES } from '../lib/design'
 import { signOutUser } from '../lib/firebase'
 import { CURRENCY_NAME, formatMoney } from '../lib/money'
 import { EMPTY_PHONE, parsePhone, PhoneValue, toInternational } from '../lib/phone'
 import { ignoreToasts, toast } from '../lib/toast'
 import { useOrders } from '../lib/useOrders'
+import { PlanCard } from '../pricing/PlanCard'
+import { SidebarPlan } from '../pricing/SidebarPlan'
+import { usePlan } from '../pricing/usePlan'
+import { readPlanReturn, usePlanReturn } from '../pricing/usePlanReturn'
 
 const ORDER_STATUSES = Object.keys(ORDER_TRANSITIONS) as OrderStatus[]
 
-type NavSection = 'home' | 'orders' | 'products' | 'storefront' | 'payments' | 'settings'
+type NavSection = 'home' | 'orders' | 'products' | 'services' | 'storefront' | 'payments' | 'settings'
 
 export default function Dashboard() {
   const navigate = useNavigate()
+  const location = useLocation()
+  // Set when arriving from paying for a plan. Kept from the first render, as the address is tidied afterwards.
+  const [planReturn] = useState(() => readPlanReturn(location.search))
   // Set when arriving from claiming an additional shop.
-  const requestedStoreId = (useLocation().state as { storeId?: string } | null)?.storeId
+  const requestedStoreId = (location.state as { storeId?: string } | null)?.storeId ?? planReturn?.storeId
   const [section, setSection] = useState<NavSection>('home')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
@@ -60,6 +71,7 @@ export default function Dashboard() {
   const [storeNameInput, setStoreNameInput] = useState('')
   const [storePhoneInput, setStorePhoneInput] = useState<PhoneValue>(EMPTY_PHONE)
   const [storeLogoInput, setStoreLogoInput] = useState('')
+  const [designing, setDesigning] = useState(false)
   const [savingStore, setSavingStore] = useState(false)
   const [confirmUnpublish, setConfirmUnpublish] = useState(false)
   const [customDomain, setCustomDomain] = useState<{ storeId: string; url: string | null } | null>(null)
@@ -95,6 +107,41 @@ export default function Dashboard() {
     }
     void load()
   }, [navigate, requestedStoreId])
+
+  const plan = usePlan(activeStore)
+  const planPayment = usePlanReturn(planReturn, () => {
+    toast.success('Payment received. Thank you!')
+    navigate('/dashboard', { replace: true })
+    getStores()
+      .then((res) => setStores(res.stores))
+      .catch(() => toast.error('Payment received. Refresh the page to see your plan.'))
+  })
+  // A payment can be confirmed while this page is open in the background, so look again on coming back to it.
+  useEffect(() => {
+    const refreshPlans = () => {
+      if (document.visibilityState !== 'visible') return
+      getStores()
+        .then((res) =>
+          setStores((prev) =>
+            prev.map((s) => {
+              const plan = res.stores.find((fresh) => fresh.id === s.id)?.plan
+              // Unchanged shops keep their object, so nothing else reloads.
+              return plan && JSON.stringify(plan) !== JSON.stringify(s.plan) ? { ...s, plan } : s
+            }),
+          ),
+        )
+        .catch(() => {
+          // Only a refresh: what's on screen stays.
+        })
+    }
+    window.addEventListener('focus', refreshPlans)
+    document.addEventListener('visibilitychange', refreshPlans)
+    return () => {
+      window.removeEventListener('focus', refreshPlans)
+      document.removeEventListener('visibilitychange', refreshPlans)
+    }
+  }, [])
+  const activePlanPayment = planReturn?.storeId === activeStore?.id ? planPayment : 'none'
 
   // Stored as international digits without the +.
   const savedPhone = activeStore?.whatsapp_number ? `+${activeStore.whatsapp_number}` : ''
@@ -236,11 +283,15 @@ export default function Dashboard() {
     }
   }
 
+  // Services are products too: same list and form, on a page of their own.
+  const onServices = section === 'services'
+  const noun = onServices ? 'service' : 'product'
+  const serviceCount = products.filter((p) => p.type === 'service').length
+
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase()
-    if (!q) return products
-    return products.filter((p) => p.name.toLowerCase().includes(q))
-  }, [products, search])
+    return products.filter((p) => (p.type === 'service') === onServices && p.name.toLowerCase().includes(q))
+  }, [products, search, onServices])
 
   const filteredOrders = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -255,14 +306,23 @@ export default function Dashboard() {
   const archivingOrder = orders.find((o) => o.id === confirmArchiveId)
   const viewingOrder = orders.find((o) => o.id === viewingOrderId)
 
-  const navItems: { id: NavSection; label: string; icon: string }[] = [
+  const navItems: { id: NavSection; label: string; icon: string; sub?: boolean }[] = [
     { id: 'home', label: 'Home', icon: 'home' },
     { id: 'orders', label: 'Orders', icon: 'shopping_bag' },
     { id: 'products', label: 'Products', icon: 'sell' },
+    { id: 'services', label: 'Services', icon: 'design_services', sub: true },
     { id: 'storefront', label: 'Online Store', icon: 'storefront' },
     { id: 'payments', label: 'Payment options', icon: 'payments' },
     { id: 'settings', label: 'Settings', icon: 'settings' },
   ]
+
+  // Escape closes the phone menu, as tapping outside it does.
+  useEffect(() => {
+    if (!mobileNavOpen) return
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setMobileNavOpen(false)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [mobileNavOpen])
 
   const selectSection = (next: NavSection) => {
     setSection(next)
@@ -286,9 +346,9 @@ export default function Dashboard() {
     />
   )
 
-  // Only USDC orders are paid online, so only they have something to show.
+  // Only orders paid online have something to show.
   const renderPaid = (order: OrderItem): ReactNode =>
-    order.currency === 'USDC' && (
+    (order.currency === 'USDC' || order.payment_method === 'moneymoves') && (
       <p className={`mt-0.5 text-xs font-semibold ${order.paid_at ? 'text-[#0c5132]' : 'text-amber-800'}`}>
         {!order.paid_at ? (
           'Not paid'
@@ -301,6 +361,8 @@ export default function Dashboard() {
           >
             Paid
           </a>
+        ) : order.payment_mode === 'test' ? (
+          'Paid (test)'
         ) : (
           'Paid'
         )}
@@ -340,11 +402,12 @@ export default function Dashboard() {
 
       {/* Left Dark Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 h-full bg-[#141619] text-zinc-300 flex flex-col justify-between overflow-y-auto transition-all duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 h-full bg-[#141619] text-zinc-300 flex flex-col transition-all duration-200 lg:static lg:translate-x-0 ${
           sidebarCollapsed ? 'lg:w-[68px] w-60' : 'w-60'
         } ${mobileNavOpen ? 'translate-x-0' : 'invisible -translate-x-full lg:visible'}`}
       >
-        <div className="p-3 space-y-4">
+        {/* On short screens this part scrolls, so the plan and shop below stay in view. */}
+        <div className="min-h-0 flex-1 overflow-y-auto p-3 space-y-4">
           {/* Brand + collapse toggle */}
           <div className={`flex items-center pt-1 ${sidebarCollapsed ? 'lg:justify-center justify-between px-1' : 'justify-between px-2'}`}>
             <Link
@@ -408,7 +471,7 @@ export default function Dashboard() {
 
           {/* Nav items */}
           <nav aria-label="Dashboard" className="space-y-1">
-            {navItems.map((item) => {
+            {navItems.filter((item) => !item.sub || section === 'products' || onServices).map((item) => {
               const active = section === item.id
               const badge = item.id === 'orders' && newCount > 0 ? newCount : 0
               return (
@@ -419,14 +482,15 @@ export default function Dashboard() {
                   title={item.label}
                   aria-label={badge ? `${item.label}, ${badge} new` : undefined}
                   className={`tap relative w-full flex items-center rounded-lg py-2 text-sm lg:text-xs font-medium transition ${
-                    sidebarCollapsed ? 'lg:justify-center lg:px-0 gap-2.5 px-2.5' : 'gap-2.5 px-2.5'
+                    item.sub ? 'gap-2 pl-9 pr-2.5' : 'gap-2.5 px-2.5'
+                  } ${sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''
                   } ${
                     active
                       ? 'bg-[#2a2e35] text-white'
                       : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
                   }`}
                 >
-                  <span className="material-symbols-rounded text-[18px] shrink-0">{item.icon}</span>
+                  <span className={`material-symbols-rounded shrink-0 ${item.sub ? 'text-[16px]' : 'text-[18px]'}`}>{item.icon}</span>
                   <span className={sidebarCollapsed ? 'lg:hidden' : ''}>{item.label}</span>
                   {badge > 0 && <NewBadge count={badge} className={sidebarCollapsed ? 'lg:absolute lg:right-0 lg:top-0' : ''} />}
                 </button>
@@ -436,7 +500,15 @@ export default function Dashboard() {
         </div>
 
         {/* Bottom Store Card */}
-        <div className="p-3 border-t border-white/10 space-y-2.5">
+        <div className="shrink-0 p-3 border-t border-white/10 space-y-2.5">
+          {plan && (
+            <SidebarPlan
+              plan={plan}
+              confirming={activePlanPayment === 'confirming'}
+              collapsed={sidebarCollapsed}
+              onOpen={() => selectSection('settings')}
+            />
+          )}
           {activeStore && (
             <div
               title={activeStore.name}
@@ -445,9 +517,16 @@ export default function Dashboard() {
               }`}
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#2563eb] text-[11px] font-bold text-white uppercase">
-                  {activeStore.name.slice(0, 2)}
-                </span>
+                {/* Drawn from the id, so a shop keeps its picture when it's renamed. */}
+                <Avatar
+                  name={activeStore.id}
+                  variant="beam"
+                  size={28}
+                  square
+                  colors={['#2563eb', '#60a5fa', '#fbbf24', '#f472b6', '#34d399']}
+                  className="shrink-0 rounded-md"
+                  aria-hidden="true"
+                />
                 <div className={`min-w-0 ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
                   {stores.length > 1 ? (
                     <Select
@@ -513,19 +592,26 @@ export default function Dashboard() {
             <button
               type="button"
               onClick={() => {
-                setSection('products')
+                if (!onServices) setSection('products')
                 setEditingProduct('new')
               }}
-              aria-label="Add product"
+              aria-label={`Add ${noun}`}
               className="tap inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#16181d] hover:bg-black px-3 sm:px-3.5 py-1.5 text-xs font-semibold text-white transition"
             >
               <span className="material-symbols-rounded text-[16px]">add</span>
-              <span className="hidden sm:inline">Add product</span>
+              <span className="hidden sm:inline">Add {noun}</span>
             </button>
           </div>
         </header>
 
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+          {/* The sidebar always shows the plan; this appears only when time is nearly up or a payment is being confirmed. */}
+          {plan && section !== 'settings' && (
+            <div className="max-w-5xl mx-auto mb-4 empty:hidden sm:mb-6">
+              <PlanCard plan={plan} payment={activePlanPayment} onlyWhenNeeded />
+            </div>
+          )}
+
           {/* HOME */}
           {section === 'home' && (
             <div className="max-w-5xl mx-auto space-y-6">
@@ -540,7 +626,7 @@ export default function Dashboard() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="rounded-2xl border border-gray-200 bg-white p-5">
-                  <p className="text-xs font-medium text-gray-500">Total products</p>
+                  <p className="text-xs font-medium text-gray-500">Total products{serviceCount > 0 && ' and services'}</p>
                   <p className="mt-2 text-2xl font-bold text-[#111317]">{products.length}</p>
                 </div>
                 <div className="rounded-2xl border border-gray-200 bg-white p-5">
@@ -573,7 +659,7 @@ export default function Dashboard() {
                       <div>
                         <p className="text-sm font-semibold text-gray-900">Add your first product</p>
                         <p className="text-xs text-gray-500">
-                          Upload physical or digital products with pricing and media.
+                          Add physical products, digital products or services, with prices and pictures.
                         </p>
                       </div>
                     </div>
@@ -624,32 +710,34 @@ export default function Dashboard() {
           )}
 
           {/* PRODUCTS */}
-          {section === 'products' && activeStore && (
+          {(section === 'products' || onServices) && activeStore && (
             <div className="max-w-5xl mx-auto space-y-4">
               <div className="flex items-center justify-between">
-                <h1 className="text-xl font-bold text-[#111317]">Products</h1>
+                <h1 className="text-xl font-bold text-[#111317]">{onServices ? 'Services' : 'Products'}</h1>
                 <button
                   type="button"
                   onClick={() => setEditingProduct('new')}
                   className="tap rounded-lg bg-[#16181d] hover:bg-black px-4 py-2 text-xs font-semibold text-white"
                 >
-                  Add product
+                  Add {noun}
                 </button>
               </div>
 
               {filteredProducts.length === 0 ? (
                 <div className="rounded-2xl border border-gray-200 bg-white px-4 py-12 text-center">
-                  <span className="material-symbols-rounded text-[40px] text-gray-400">sell</span>
-                  <h2 className="mt-3 text-base font-bold text-gray-900">Add your products</h2>
+                  <span className="material-symbols-rounded text-[40px] text-gray-400">{onServices ? 'design_services' : 'sell'}</span>
+                  <h2 className="mt-3 text-base font-bold text-gray-900">Add your {noun}s</h2>
                   <p className="mt-1 text-xs text-gray-500">
-                    Start by adding a physical or digital product to your storefront.
+                    {onServices
+                      ? 'Offer something you do, like hair making or repairs. Customers order it, then agree a time with you.'
+                      : 'Start by adding a physical or digital product to your storefront.'}
                   </p>
                   <button
                     type="button"
                     onClick={() => setEditingProduct('new')}
                     className="tap mt-5 rounded-lg bg-[#16181d] hover:bg-black px-4 py-2 text-xs font-semibold text-white"
                   >
-                    Add product
+                    Add {noun}
                   </button>
                 </div>
               ) : (
@@ -657,7 +745,7 @@ export default function Dashboard() {
                   <table className="w-full text-left text-xs">
                     <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 font-semibold">
                       <tr>
-                        <th className="px-3 sm:px-4 py-3">Product</th>
+                        <th className="px-3 sm:px-4 py-3">{onServices ? 'Service' : 'Product'}</th>
                         <th className="px-3 sm:px-4 py-3">Status</th>
                         <th className="hidden px-3 sm:px-4 py-3 sm:table-cell">Type</th>
                         <th className="px-3 sm:px-4 py-3">Price</th>
@@ -673,11 +761,7 @@ export default function Dashboard() {
                           <td className="px-3 sm:px-4 py-3 font-semibold text-gray-900 flex items-center gap-3">
                             <span className="h-9 w-9 rounded-lg border border-gray-200 bg-gray-100 overflow-hidden flex items-center justify-center shrink-0">
                               {item.images[0] ? (
-                                <img
-                                  src={item.images[0].url}
-                                  alt={item.name}
-                                  className="h-full w-full object-cover"
-                                />
+                                <SkeletonImage src={item.images[0].url} alt={item.name} className="h-full w-full" />
                               ) : (
                                 <span className="material-symbols-rounded text-[18px] text-gray-400">
                                   image
@@ -706,8 +790,10 @@ export default function Dashboard() {
                           <td className="px-3 sm:px-4 py-3 font-medium text-gray-900">
                             {formatMoney(item.price_kobo, item.currency)}
                             {item.currency !== activeStore.currency && (
-                              <p className="mt-0.5 text-[11px] font-medium text-amber-800">
-                                Hidden: needs a {CURRENCY_NAME[activeStore.currency]} price
+                              <p className={`mt-0.5 text-[11px] font-medium ${item.shop_price_kobo == null ? 'text-amber-800' : 'text-gray-500'}`}>
+                                {item.shop_price_kobo == null
+                                  ? `Hidden: needs a ${CURRENCY_NAME[activeStore.currency]} price`
+                                  : `${formatMoney(item.shop_price_kobo, activeStore.currency)} in your shop`}
                               </p>
                             )}
                           </td>
@@ -836,6 +922,27 @@ export default function Dashboard() {
           {section === 'storefront' && activeStore && (
             <div className="max-w-2xl mx-auto space-y-4">
               <h1 className="text-xl font-bold text-[#111317]">Online Store</h1>
+              <section
+                aria-labelledby="store-design"
+                className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+              >
+                <div className="min-w-0">
+                  <h2 id="store-design" className="text-sm font-bold">
+                    Store design
+                  </h2>
+                  <p className="mt-0.5 text-xs text-gray-500">
+                    Template: {TEMPLATES.find((t) => t.id === activeStore.design?.template)?.name ?? 'Classic'}. Pick a
+                    template, add sections, and preview your store on desktop and mobile.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDesigning(true)}
+                  className="tap shrink-0 rounded-lg bg-[#16181d] px-4 py-2 text-xs font-semibold text-white hover:bg-black"
+                >
+                  Customize store
+                </button>
+              </section>
               <div className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 space-y-4">
                 <div>
                   <p className="text-xs font-semibold text-gray-800">Storefront URL</p>
@@ -921,6 +1028,7 @@ export default function Dashboard() {
           {section === 'settings' && (
             <div className="max-w-2xl mx-auto space-y-4">
               <h1 className="text-xl font-bold text-[#111317]">Settings</h1>
+              {plan && <PlanCard plan={plan} payment={activePlanPayment} />}
               <div className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 space-y-4">
                 <div>
                   <p className="text-xs font-semibold text-gray-500">Account email</p>
@@ -977,6 +1085,16 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {designing && activeStore && (
+        <StoreDesigner
+          key={activeStore.id}
+          store={activeStore}
+          products={products}
+          onSaved={(saved) => setStores((prev) => prev.map((s) => (s.id === saved.id ? saved : s)))}
+          onClose={() => setDesigning(false)}
+        />
+      )}
+
       {/* Add / edit product */}
       <Dialog.Root
         open={editingProduct !== null && activeStore !== null}
@@ -996,6 +1114,7 @@ export default function Dashboard() {
                 storeId={activeStore.id}
                 currency={activeStore.currency}
                 product={editingProduct === 'new' ? null : editingProduct}
+                newType={onServices ? 'service' : 'physical'}
                 isFirstProduct={products.length === 0}
                 onClose={() => setEditingProduct(null)}
                 onSaved={(saved, created) => {

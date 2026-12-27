@@ -70,7 +70,7 @@ export function OrderDetails({ storeId, order, paid }: { storeId: string; order:
               )}
             </Row>
             {order.delivery_address && (
-              <Row label="Delivery address">
+              <Row label="Address">
                 {[order.delivery_address, order.delivery_city, order.delivery_state].filter(Boolean).join(', ')}
               </Row>
             )}
@@ -86,6 +86,11 @@ export function OrderDetails({ storeId, order, paid }: { storeId: string; order:
                 <li key={item.id} className="flex items-start justify-between gap-3 py-2 first:pt-0">
                   <span className="min-w-0 break-words">
                     {item.quantity} × {item.name}
+                    {item.service_location && (
+                      <span className="block text-xs text-gray-500">
+                        {item.service_location === 'shop' ? 'At your address' : 'At the customer’s address'}
+                      </span>
+                    )}
                   </span>
                   <span className="shrink-0">{formatMoney(item.line_total_kobo, order.currency)}</span>
                 </li>

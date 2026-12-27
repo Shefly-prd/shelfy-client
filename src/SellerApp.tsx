@@ -5,6 +5,7 @@ import { Toaster } from './lib/toast'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
 import Dashboard from './pages/Dashboard'
+import DesignPreviewPage from './pages/DesignPreviewPage'
 import SignupPage from './pages/SignupPage'
 import OnboardingPage from './pages/OnboardingPage'
 import ClaimDomainPage from './pages/ClaimDomainPage'
@@ -42,6 +43,8 @@ export default function SellerApp() {
         <Route path="/onboarding" element={<OnboardingPage />} />
         <Route path="/claim-domain" element={<ClaimDomainPage />} />
         <Route path="/dashboard" element={<Dashboard />} />
+        {/* Shown in a frame by the store editor. */}
+        <Route path="/design-preview" element={<DesignPreviewPage />} />
         {/* Preview by name; customers use the shop's own address (see ShopApp). */}
         <Route path="/store/:subdomain/*" element={<StorefrontPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

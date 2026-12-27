@@ -1,6 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { FormEvent, ReactNode, useState } from 'react'
 import { StoreSummary, updatePayments } from '../lib/api'
+import { MoneyMovesKey } from '../payments/MoneyMovesKey'
 import { Currency, CURRENCY_NAME } from '../lib/money'
 import { ignoreToasts, toast } from '../lib/toast'
 import { Switch } from './Switch'
@@ -26,6 +27,7 @@ export function PaymentOptions({ store, priced, onSaved }: PaymentOptionsProps) 
   const [switchTo, setSwitchTo] = useState<Currency | null>(null)
   const [address, setAddress] = useState('')
   const [saving, setSaving] = useState(false)
+  const moneyMoves = store.payments.moneymoves
   const testnet = network === 'testnet'
   const other: Currency = store.currency === 'USDC' ? 'NGN' : 'USDC'
 
@@ -99,12 +101,18 @@ export function PaymentOptions({ store, priced, onSaved }: PaymentOptionsProps) 
       <ul className="space-y-3">
         <OptionCard
           logo={<NairaLogo />}
-          name="Naira"
-          description="Prices in ₦. You arrange payment with customers on WhatsApp."
+          name="Money Moves"
+          description={
+            moneyMoves
+              ? 'Prices in ₦, paid at checkout straight to your Money Moves account.'
+              : 'Prices in ₦. Add your key so customers can pay at checkout. Until then, you arrange payment on WhatsApp.'
+          }
           on={store.currency === 'NGN'}
           disabled={saving}
           onToggle={handleToggle}
-        />
+        >
+          <MoneyMovesKey store={store} onSaved={onSaved} />
+        </OptionCard>
         <OptionCard
           logo={<UsdcLogo />}
           name="USDC on Stellar"
@@ -207,13 +215,15 @@ export function PaymentOptions({ store, priced, onSaved }: PaymentOptionsProps) 
           <p>
             {other === 'USDC'
               ? 'Your prices, cart and checkout will use USDC, and customers will pay from a Stellar wallet.'
-              : 'Your prices, cart and checkout will use naira, and you will arrange payment on WhatsApp.'}
+              : moneyMoves
+                ? 'Your prices, cart and checkout will use naira, and customers will pay with Money Moves.'
+                : 'Your prices, cart and checkout will use naira. You arrange payment on WhatsApp until you add your Money Moves key.'}
           </p>
           {priced[store.currency] > 0 && (
             <p className="font-medium text-gray-900">
               {priced[store.currency] === 1
-                ? `1 product is priced in ${CURRENCY_NAME[store.currency]}. It will be hidden from your shop until you give it a ${CURRENCY_NAME[other]} price.`
-                : `${priced[store.currency]} products are priced in ${CURRENCY_NAME[store.currency]}. They will be hidden from your shop until you give each one a ${CURRENCY_NAME[other]} price.`}
+                ? `1 product is priced in ${CURRENCY_NAME[store.currency]}. We’ll convert it to ${CURRENCY_NAME[other]} at the current rate. You can set your own price any time.`
+                : `${priced[store.currency]} products are priced in ${CURRENCY_NAME[store.currency]}. We’ll convert them to ${CURRENCY_NAME[other]} at the current rate. You can set your own prices any time.`}
             </p>
           )}
           <p>Past orders keep the currency they were placed in.</p>

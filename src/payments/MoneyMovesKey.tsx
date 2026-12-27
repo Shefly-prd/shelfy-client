@@ -1,0 +1,119 @@
+import * as Dialog from '@radix-ui/react-dialog'
+import { FormEvent, useState } from 'react'
+import { connectMoneyMoves, disconnectMoneyMoves, MoneyMovesAccount, StoreSummary } from '../lib/api'
+import { ignoreToasts, toast } from '../lib/toast'
+import { PRIMARY_BUTTON } from '../components/ui'
+import { MoneyMovesWebhook } from './MoneyMovesWebhook'
+
+const SECONDARY_BUTTON =
+  'tap inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 transition disabled:opacity-50'
+
+/** The Money Moves option's rows: the account's key, then its webhook. */
+export function MoneyMovesKey({ store, onSaved }: { store: StoreSummary; onSaved: (store: StoreSummary) => void }) {
+  const account = store.payments.moneymoves ?? null
+  const [open, setOpen] = useState(false)
+  const [key, setKey] = useState('')
+  const [busy, setBusy] = useState<'save' | 'remove' | null>(null)
+
+  const run = async (action: 'save' | 'remove', request: Promise<{ moneymoves: MoneyMovesAccount | null }>, message: string) => {
+    setBusy(action)
+    try {
+      const { moneymoves } = await request
+      onSaved({ ...store, payments: { ...store.payments, moneymoves } })
+      toast.success(message)
+      setOpen(false)
+      setKey('')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Unable to save your Money Moves key.')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const handleSave = (event: FormEvent) => {
+    event.preventDefault()
+    void run('save', connectMoneyMoves(store.id, key.trim()), 'Money Moves connected.')
+  }
+
+  return (
+    <>
+      <div className="flex items-center justify-between gap-3 border-t border-gray-100 px-4 py-3 sm:px-5">
+        <div className="min-w-0">
+          <p className="text-xs text-gray-500">Money Moves account</p>
+          <p className="mt-0.5 break-words text-sm font-medium text-gray-900">{account ? account.name || 'Connected' : 'Not connected yet'}</p>
+          {account?.failing && (
+            <p className="mt-0.5 text-xs font-medium text-red-700">
+              Money Moves refused this key, so customers can’t pay online. Add a new one.
+            </p>
+          )}
+          {account?.mode === 'test' && !account.failing && (
+            <p className="mt-0.5 text-xs font-medium text-amber-800">Test key: no real money. Use a live key to get paid.</p>
+          )}
+        </div>
+        <button type="button" onClick={() => setOpen(true)} className={`${SECONDARY_BUTTON} shrink-0 px-3 py-1.5`}>
+          {account ? 'Change key' : 'Add key'}
+        </button>
+      </div>
+
+      {account && <MoneyMovesWebhook store={store} account={account} onSaved={onSaved} />}
+
+      <Dialog.Root
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next)
+          if (!next) setKey('')
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
+          <Dialog.Content
+            aria-describedby={undefined}
+            onInteractOutside={ignoreToasts}
+            className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl bg-white p-5 text-[#111317] shadow-2xl focus:outline-none sm:p-6"
+          >
+            <Dialog.Title className="text-base font-bold">{account ? 'Change Money Moves key' : 'Connect Money Moves'}</Dialog.Title>
+            <form onSubmit={handleSave} className="mt-4">
+              <label htmlFor="moneymoves-key" className="mb-1.5 block text-xs font-semibold text-gray-800">
+                Secret key
+              </label>
+              <input
+                id="moneymoves-key"
+                type="password"
+                value={key}
+                onChange={(event) => setKey(event.target.value)}
+                maxLength={250}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="sk_live_…"
+                aria-describedby="moneymoves-key-help"
+                className="block w-full rounded-lg border border-gray-300 px-3 py-2 font-mono text-sm text-gray-900 placeholder:text-gray-400 focus:border-gray-900 focus:outline-none"
+              />
+              <p id="moneymoves-key-help" className="mt-1.5 text-xs text-gray-500">
+                Copy it from Money Moves, under Developer portal, API keys. We encrypt it and never show it again.
+                Customers’ money goes straight to your account.
+              </p>
+              <div className="mt-5 flex flex-wrap justify-end gap-2">
+                {account && (
+                  <button
+                    type="button"
+                    disabled={!!busy}
+                    onClick={() =>
+                      void run('remove', disconnectMoneyMoves(store.id), 'Money Moves removed. You arrange payment on WhatsApp again.')
+                    }
+                    className={`${SECONDARY_BUTTON} mr-auto px-4 py-2`}
+                  >
+                    {busy === 'remove' ? 'Removing…' : 'Remove'}
+                  </button>
+                )}
+                <Dialog.Close className={`${SECONDARY_BUTTON} px-4 py-2`}>Cancel</Dialog.Close>
+                <button type="submit" disabled={!!busy || !key.trim()} className={`${PRIMARY_BUTTON} tap px-4 py-2 text-xs`}>
+                  {busy === 'save' ? 'Checking…' : 'Save'}
+                </button>
+              </div>
+            </form>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+    </>
+  )
+}

@@ -1,3 +1,4 @@
+import type { StoreDesign } from './design'
 import type { Currency } from './money'
 
 const env = (import.meta as { env?: { VITE_API_BASE?: string; DEV?: boolean } }).env;
@@ -8,6 +9,7 @@ export class ApiResponseError extends Error {
   constructor(
     message: string,
     public status: number,
+    public code = '',
   ) {
     super(message);
   }
@@ -28,11 +30,12 @@ const apiFetch = async (path: string, options: RequestInit = {}, base = API_BASE
   if (!response.ok) {
     throw new ApiResponseError(
       // Validation messages arrive as "field_name: message"; people only need the message.
-      data?.error?.message?.replace(/^[a-z_]+: /, '') ||
+      data?.error?.message?.replace(/^[a-z_][a-z_\d.]*: /, '') ||
         (response.status >= 500
           ? 'The production backend is temporarily unavailable. Please try again.'
           : `Request failed (${response.status})`),
       response.status,
+      data?.error?.code,
     );
   }
 
@@ -87,14 +90,33 @@ export interface StoreSummary {
   whatsapp_number: string
   currency: Currency
   is_published: boolean
-  payments: { network: StellarNetwork; stellar_address: string | null }
+  /** Null = the standard look. Missing until the API has been updated. */
+  design?: StoreDesign | null
+  payments: { network: StellarNetwork; stellar_address: string | null; moneymoves?: MoneyMovesAccount | null }
+  /** 'trial' or a plan's id. Not active = the time has run out and the shop is closed. Missing until the API has been updated. */
+  plan?: { id: string; expires_at: string | null; active: boolean }
+}
+
+/** The seller's own Money Moves account. `failing` = Money Moves refuses the saved key. */
+export interface MoneyMovesAccount {
+  name: string
+  mode: 'test' | 'live'
+  failing: boolean
+  /** Null = not added. 'added' = nothing received yet. */
+  webhook: 'added' | 'working' | 'mismatch' | null
+  /** The same for every shop. */
+  webhook_url: string
 }
 
 export type StellarNetwork = 'testnet' | 'mainnet'
 
+export type ProductType = 'physical' | 'digital' | 'service'
+/** Where a service happens. 'both': the customer picks at checkout. */
+export type ServiceLocation = 'customer' | 'shop' | 'both'
+
 export interface ProductItem {
   id: string
-  type: 'physical' | 'digital'
+  type: ProductType
   name: string
   slug: string
   description: string | null
@@ -102,12 +124,19 @@ export interface ProductItem {
   price_kobo: number
   currency: Currency
   compare_at_price_kobo: number | null
+  /** What shoppers see, in the shop's currency. Null = no exchange rate right now. Missing until the API has been updated. */
+  shop_price_kobo?: number | null
   stock: number | null
   /** The seller's own switch. */
   out_of_stock: boolean
   /** False when switched off above, or when the quantity is 0. */
   in_stock: boolean
   is_active: boolean
+  /** Services only. */
+  service_location?: ServiceLocation
+  service_address?: string | null
+  /** Digital products: what buyers get once they have paid. */
+  digital_file?: { name: string; size: number } | null
   images: { id: string; url: string }[]
 }
 
@@ -139,6 +168,9 @@ export interface OrderItem {
   currency: Currency
   paid_at: string | null
   payment_tx: string | null
+  /** Missing until the API has been updated. */
+  payment_method?: string | null
+  payment_mode?: 'test' | 'live' | null
   archived_at: string | null
   created_at: string
   updated_at: string
@@ -146,7 +178,7 @@ export interface OrderItem {
 }
 
 export interface OrderDetail extends OrderItem {
-  items: { id: string; name: string; quantity: number; line_total_kobo: number }[]
+  items: { id: string; name: string; quantity: number; line_total_kobo: number; service_location?: 'customer' | 'shop' | null }[]
 }
 
 export const getOrder = async (storeId: string, orderId: string) => {
@@ -175,6 +207,72 @@ export const updatePayments = async (
     method: 'PUT',
     body: JSON.stringify(input),
   }) as Promise<{ store: StoreSummary }>;
+};
+
+export const connectMoneyMoves = async (storeId: string, key: string) => {
+  return apiFetch(`/stores/${storeId}/payments/moneymoves`, {
+    method: 'PUT',
+    body: JSON.stringify({ key }),
+  }) as Promise<{ moneymoves: MoneyMovesAccount }>;
+};
+
+export const saveMoneyMovesWebhook = async (storeId: string, secret: string) => {
+  return apiFetch(`/stores/${storeId}/payments/moneymoves/webhook`, {
+    method: 'PUT',
+    body: JSON.stringify({ secret }),
+  }) as Promise<{ moneymoves: MoneyMovesAccount }>;
+};
+
+export const disconnectMoneyMoves = async (storeId: string) => {
+  return apiFetch(`/stores/${storeId}/payments/moneymoves`, { method: 'DELETE' }) as Promise<{ moneymoves: null }>;
+};
+
+export const saveStoreDesign = async (storeId: string, design: StoreDesign) => {
+  return apiFetch(`/stores/${storeId}/design`, {
+    method: 'PUT',
+    body: JSON.stringify({ design }),
+  }) as Promise<{ store: StoreSummary }>;
+};
+
+/** Uploads a picture for a design and returns its key. */
+export const uploadDesignImage = async (storeId: string, file: File) => {
+  const form = new FormData();
+  form.append('file', file);
+  const response = await fetch(`${API_BASE}/stores/${storeId}/design/images`, {
+    method: 'POST',
+    credentials: 'include',
+    body: form,
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data?.error?.message || `Upload failed (${response.status})`);
+  return (data as { key: string }).key;
+};
+
+/** Address of a picture saved in a design. */
+export const designImageUrl = (key: string) => `${API_BASE.replace(/\/v1$/, '')}/img/${key}`;
+
+export interface Plan {
+  id: string
+  name: string
+  price_kobo: number
+  /** How long one payment lasts. Null = it doesn't expire. */
+  days: number | null
+}
+
+export const getPlans = async () => {
+  return apiFetch('/plans') as Promise<{ plans: Plan[] }>;
+};
+
+/** Starts paying for a plan; send the seller to `checkout_url`. */
+export const startPlanCheckout = async (storeId: string, plan: string) => {
+  return apiFetch(`/stores/${storeId}/plan/checkout`, {
+    method: 'POST',
+    body: JSON.stringify({ plan }),
+  }) as Promise<{ order_id: string; checkout_url: string }>;
+};
+
+export const getPlanOrder = async (storeId: string, orderId: string) => {
+  return apiFetch(`/stores/${storeId}/plan/orders/${encodeURIComponent(orderId)}`) as Promise<{ paid: boolean }>;
 };
 
 export interface StoreDomain {
@@ -239,7 +337,7 @@ export const getProducts = async (storeId: string) => {
 export const createProduct = async (
   storeId: string,
   input: {
-    type: 'physical' | 'digital'
+    type: ProductType
     name: string
     description?: string | null
     price_kobo: number
@@ -248,6 +346,8 @@ export const createProduct = async (
     stock?: number | null
     out_of_stock?: boolean
     is_active?: boolean
+    service_location?: ServiceLocation
+    service_address?: string | null
   },
 ) => {
   return apiFetch(`/stores/${storeId}/products`, {
@@ -260,7 +360,7 @@ export const updateProduct = async (
   storeId: string,
   productId: string,
   input: {
-    type?: 'physical' | 'digital'
+    type?: ProductType
     name?: string
     description?: string | null
     price_kobo?: number
@@ -269,6 +369,8 @@ export const updateProduct = async (
     stock?: number | null
     out_of_stock?: boolean
     is_active?: boolean
+    service_location?: ServiceLocation
+    service_address?: string | null
   },
 ) => {
   return apiFetch(`/stores/${storeId}/products/${productId}`, {
@@ -303,6 +405,38 @@ export const deleteProductImage = async (storeId: string, productId: string, ima
   return apiFetch(`/stores/${storeId}/products/${productId}/images/${imageId}`, {
     method: 'DELETE',
   }) as Promise<{ product: ProductItem }>;
+};
+
+/** Same limit the API enforces (backend/src/config.ts). */
+export const MAX_DIGITAL_FILE_BYTES = 95 * 1024 * 1024;
+
+/** Sends a digital product's file. XMLHttpRequest, because fetch can't say how far an upload has got. */
+export const uploadDigitalFile = (storeId: string, productId: string, file: File, onProgress: (percent: number) => void) =>
+  new Promise<{ product: ProductItem }>((resolve, reject) => {
+    const failed = () => reject(new Error('The file didn’t finish uploading. Check your internet connection and try again.'));
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', `${API_BASE}/stores/${storeId}/products/${productId}/file`);
+    xhr.withCredentials = true;
+    xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+    xhr.setRequestHeader('X-File-Name', encodeURIComponent(file.name));
+    xhr.upload.onprogress = (event) => onProgress(Math.floor((event.loaded / event.total) * 100));
+    xhr.onerror = failed;
+    xhr.onload = () => {
+      let data: { product?: ProductItem; error?: { message?: string } } = {};
+      try {
+        data = JSON.parse(xhr.responseText);
+      } catch {
+        /* handled below */
+      }
+      if (xhr.status === 200 && data.product) resolve({ product: data.product });
+      else if (data.error?.message) reject(new Error(data.error.message));
+      else failed();
+    };
+    xhr.send(file);
+  });
+
+export const deleteDigitalFile = async (storeId: string, productId: string) => {
+  return apiFetch(`/stores/${storeId}/products/${productId}/file`, { method: 'DELETE' }) as Promise<{ product: ProductItem }>;
 };
 
 /** Every order, or just the latest 100 with `newestOnly`. Orders placed after `seen_at` are new to the seller. */
@@ -350,14 +484,18 @@ export interface PublicStore {
   name: string
   description: string | null
   logo_url: string | null
+  whatsapp_number?: string
+  design?: StoreDesign | null
   currency: Currency
   /** Set when the shop is paid in USDC at checkout. */
   payment_network: StellarNetwork | null
+  /** Set when naira is paid at checkout through Money Moves. */
+  moneymoves_mode?: 'test' | 'live' | null
 }
 
 export interface PublicProduct {
   id: string
-  type: 'physical' | 'digital'
+  type: ProductType
   name: string
   slug: string
   description: string | null
@@ -365,6 +503,9 @@ export interface PublicProduct {
   /** null = unlimited */
   stock: number | null
   in_stock: boolean
+  /** Services only. */
+  service_location?: ServiceLocation
+  service_address?: string | null
   images: { id: string; url: string }[]
 }
 
@@ -413,7 +554,11 @@ export const placeStorefrontOrder = async (
     delivery_state?: string
     delivery_landmark?: string
     note?: string
+    /** For services where the customer picks. */
+    service_at?: 'customer' | 'shop'
     currency: Currency
+    /** What the shopper was shown. The API refuses the order if its own total differs. */
+    expected_total_kobo: number
     items: { product_id: string; quantity: number }[]
   },
 ) => {
@@ -422,9 +567,37 @@ export const placeStorefrontOrder = async (
     body: JSON.stringify(input),
   }) as Promise<{
     order: { reference: string; total_kobo: number; currency: Currency }
+    /** Proves this browser placed the order. Needed for its downloads. */
+    token?: string
     whatsapp_url: string | null
     payment: PaymentRequest | null
+    moneymoves?: { token: string; amount_kobo: number; mode: 'test' | 'live' } | null
   }>;
+};
+
+/** `checkout_url` is where to pay, or null if the order is paid already. */
+export const openMoneyMovesPayment = async (subdomain: string | null, reference: string, token: string) => {
+  return storefrontFetch(subdomain, `/orders/${reference}/moneymoves`, {
+    method: 'POST',
+    body: JSON.stringify({ token }),
+  }) as Promise<{ paid: boolean; checkout_url: string | null }>;
+};
+
+export const checkMoneyMovesPayment = async (subdomain: string | null, reference: string) => {
+  return storefrontFetch(subdomain, `/orders/${reference}/moneymoves/check`, { method: 'POST' }) as Promise<{ paid: boolean }>;
+};
+
+export interface OrderDownload {
+  name: string
+  url: string
+}
+
+/** Only for the shopper who placed the order, and only once it's paid. */
+export const getOrderDownloads = async (subdomain: string | null, reference: string, token: string) => {
+  return storefrontFetch(subdomain, `/orders/${reference}/downloads`, {
+    method: 'POST',
+    body: JSON.stringify({ token }),
+  }) as Promise<{ downloads: OrderDownload[] }>;
 };
 
 /** What a wallet needs to pay an order through the contract. */

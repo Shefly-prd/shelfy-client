@@ -9,6 +9,8 @@ export interface UnpaidOrder {
   reference: string
   total: string
   payment: PaymentRequest
+  /** For the downloads, once paid. */
+  token?: string
   /** Set once a payment was sent from this wallet. */
   payer?: string
   txHash?: string

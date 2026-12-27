@@ -2,7 +2,8 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { PublicProduct } from '../lib/api'
 import { QuantityStepper } from './QuantityStepper'
-import { PRIMARY_BUTTON } from './ui'
+import { SkeletonImage } from './SkeletonImage'
+import { CARD, STORE_BUTTON } from './storefront/StoreLayout'
 
 interface ProductDetailProps {
   product: PublicProduct
@@ -22,8 +23,12 @@ export function ProductDetail({ product, price, inCart, homeHref, onAdd }: Produ
     setQuantity(1)
   }
 
+  const isService = product.type === 'service'
+  const place = product.service_location
   const stockLabel = !product.in_stock
     ? 'Sold out'
+    : isService
+      ? 'Available'
     : product.stock !== null && product.stock <= 5
       ? `Only ${product.stock} left`
       : 'In stock'
@@ -32,12 +37,12 @@ export function ProductDetail({ product, price, inCart, homeHref, onAdd }: Produ
     <article>
       <Link
         to={homeHref}
-        className="tap -ml-1 inline-flex items-center gap-1 text-xs font-semibold text-gray-600 hover:text-gray-900"
+        className="tap -ml-1 inline-flex items-center gap-1 text-xs font-semibold text-[color:var(--sf-muted)] hover:text-[color:var(--sf-text)]"
       >
         <span className="material-symbols-rounded text-[18px]" aria-hidden="true">
           arrow_back
         </span>
-        All products
+        {isService ? 'Back to the shop' : 'All products'}
       </Link>
 
       <div className="mt-2 grid gap-5 sm:mt-3 sm:grid-cols-2 lg:gap-8">
@@ -57,6 +62,9 @@ export function ProductDetail({ product, price, inCart, homeHref, onAdd }: Produ
             {product.type === 'digital' && (
               <span className="rounded-full bg-gray-200 px-2.5 py-0.5 text-gray-700">Digital download</span>
             )}
+            {product.type === 'service' && (
+              <span className="rounded-full bg-gray-200 px-2.5 py-0.5 text-gray-700">Service</span>
+            )}
           </div>
 
           <div className="mt-5 flex items-stretch gap-3">
@@ -73,19 +81,26 @@ export function ProductDetail({ product, price, inCart, homeHref, onAdd }: Produ
               type="button"
               disabled={!product.in_stock}
               onClick={handleAdd}
-              className={`${PRIMARY_BUTTON} tap flex-1 px-4 py-2.5 text-sm sm:w-44 sm:flex-none`}
+              className={`${STORE_BUTTON} tap flex-1 px-4 py-2.5 text-sm sm:w-44 sm:flex-none`}
             >
               {product.in_stock ? 'Add to cart' : 'Sold out'}
             </button>
           </div>
-          <p aria-live="polite" className="mt-2 min-h-4 text-xs text-gray-500">
+          <p aria-live="polite" className="mt-2 min-h-4 text-xs text-[color:var(--sf-muted)]">
             {inCart > 0 && `${inCart} in your cart`}
           </p>
 
+          {isService && (
+            <p className="text-sm">
+              <span className="font-semibold">Where: </span>
+              {place === 'shop' ? product.service_address : place === 'both' ? `at your place, or at ${product.service_address}` : 'at your place'}
+            </p>
+          )}
+
           {product.description && (
-            <section className="mt-4 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5">
+            <section className={`${CARD} mt-4 p-4 sm:p-5`}>
               <h2 className="text-sm font-semibold">Description</h2>
-              <p className="mt-2 whitespace-pre-line break-words text-sm leading-relaxed text-gray-600">
+              <p className="mt-2 whitespace-pre-line break-words text-sm leading-relaxed text-[color:var(--sf-muted)]">
                 {product.description}
               </p>
             </section>
@@ -133,12 +148,13 @@ function Gallery({ images, name }: { images: PublicProduct['images']; name: stri
           className="no-scrollbar absolute inset-0 flex snap-x snap-mandatory overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gray-400"
         >
           {images.map((image, index) => (
-            <img
+            <SkeletonImage
               key={image.id}
               src={image.url}
               alt={images.length > 1 ? `${name}, image ${index + 1} of ${images.length}` : name}
-              loading={index === 0 ? 'eager' : 'lazy'}
-              className="h-full w-full shrink-0 snap-center object-contain"
+              lazy={index > 0}
+              className="h-full w-full shrink-0 snap-center"
+              imageClass="object-contain"
             />
           ))}
         </div>
@@ -165,7 +181,7 @@ function Gallery({ images, name }: { images: PublicProduct['images']; name: stri
                 current === index ? 'border-[#16181d]' : 'border-gray-200 hover:border-gray-400'
               }`}
             >
-              <img src={image.url} alt="" className="h-full w-full object-contain" />
+              <SkeletonImage src={image.url} className="h-full w-full" imageClass="object-contain" />
             </button>
           ))}
         </div>

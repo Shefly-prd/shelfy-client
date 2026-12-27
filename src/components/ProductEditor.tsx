@@ -2,13 +2,18 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { FormEvent, useRef, useState } from 'react'
 import {
   createProduct,
+  deleteDigitalFile,
   deleteProduct,
   deleteProductImage,
+  MAX_DIGITAL_FILE_BYTES,
   ProductItem,
+  ProductType,
+  ServiceLocation,
   updateProduct,
+  uploadDigitalFile,
   uploadProductImage,
 } from '../lib/api'
-import { compressImage } from '../lib/compressImage'
+import { compressImage, PRODUCT_IMAGE_SIDE } from '../lib/compressImage'
 import { Currency, CURRENCY_NAME, formatMoney } from '../lib/money'
 import { toast } from '../lib/toast'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -19,10 +24,17 @@ import { Switch } from './Switch'
 const MAX_DESCRIPTION = 5000
 const MAX_IMAGES = 5
 
+// Services have a page and form of their own, so there is nothing to choose there.
 const TYPE_OPTIONS = [
   { value: 'physical', label: 'Physical product' },
   { value: 'digital', label: 'Digital download' },
 ] as const
+
+const LOCATION_OPTIONS: { value: ServiceLocation; label: string }[] = [
+  { value: 'customer', label: 'At the customer’s place' },
+  { value: 'shop', label: 'At my address' },
+  { value: 'both', label: 'Customer chooses' },
+]
 
 const STATUS_OPTIONS = [
   { value: 'active', label: 'Active' },
@@ -33,6 +45,8 @@ interface ProductEditorProps {
   storeId: string
   currency: Currency
   product: ProductItem | null
+  /** What the form starts as when adding. */
+  newType: ProductType
   isFirstProduct: boolean
   onClose: () => void
   onSaved: (product: ProductItem, created: boolean) => void
@@ -43,6 +57,7 @@ export function ProductEditor({
   storeId,
   currency,
   product,
+  newType,
   isFirstProduct,
   onClose,
   onSaved,
@@ -51,11 +66,22 @@ export function ProductEditor({
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [name, setName] = useState(product?.name || '')
   const [description, setDescription] = useState(product?.description || '')
-  const [type, setType] = useState<'physical' | 'digital'>(product?.type || 'physical')
-  // A price in the shop's previous currency is never reused as if it were in the new one.
+  const [type, setType] = useState<ProductType>(product?.type || newType)
+  const noun = type === 'service' ? 'service' : 'product'
+  const Noun = type === 'service' ? 'Service' : 'Product'
+  // A price in the shop's other currency is converted for shoppers. Leaving the field empty keeps it that way.
   const oldPrice = product && product.currency !== currency ? formatMoney(product.price_kobo, product.currency) : null
+  const converted = oldPrice && product?.shop_price_kobo != null ? formatMoney(product.shop_price_kobo, currency) : null
   const [price, setPrice] = useState(product && !oldPrice ? String(product.price_kobo / 100) : '')
   const [stock, setStock] = useState(product?.stock != null ? String(product.stock) : '')
+  const digitalInputRef = useRef<HTMLInputElement | null>(null)
+  const [newFile, setNewFile] = useState<File | null>(null)
+  const [fileRemoved, setFileRemoved] = useState(false)
+  const [progress, setProgress] = useState<number | null>(null)
+  const savedFile = fileRemoved ? null : product?.digital_file
+  const digitalFile = newFile || savedFile
+  const [location, setLocation] = useState<ServiceLocation>(product?.service_location || 'customer')
+  const [serviceAddress, setServiceAddress] = useState(product?.service_address || '')
   const [outOfStock, setOutOfStock] = useState(product?.out_of_stock || false)
   const [isActive, setIsActive] = useState(product ? product.is_active : true)
   const [images, setImages] = useState<{ id: string; url: string }[]>(product?.images || [])
@@ -71,7 +97,7 @@ export function ProductEditor({
 
     setUploading(true)
     try {
-      const file = await compressImage(picked)
+      const file = await compressImage(picked, PRODUCT_IMAGE_SIDE)
       if (!product) {
         // Uploaded once the product is saved.
         setPendingFiles((prev) => [...prev, file])
@@ -102,6 +128,27 @@ export function ProductEditor({
     }
   }
 
+  const handleDigitalFile = (file: File | undefined) => {
+    if (!file) return
+    if (file.size === 0) toast.error('This file is empty. Please choose another one.')
+    else if (file.size > MAX_DIGITAL_FILE_BYTES) toast.error(`This file is ${fileSize(file.size)}. The limit is 95 MB.`)
+    else setNewFile(file)
+  }
+
+  /** Saves a change to the digital product's file. */
+  const saveDigitalFile = async (saved: ProductItem) => {
+    if (type !== 'digital') return saved
+    if (newFile) {
+      setProgress(0)
+      saved = (await uploadDigitalFile(storeId, saved.id, newFile, setProgress)).product
+    } else if (fileRemoved && saved.digital_file) {
+      saved = (await deleteDigitalFile(storeId, saved.id)).product
+    }
+    setNewFile(null)
+    setFileRemoved(false)
+    return saved
+  }
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     const parsedPrice = Number(price)
@@ -111,7 +158,8 @@ export function ProductEditor({
     }
 
     const priceKobo = Math.round(parsedPrice * 100)
-    const parsedStock = type === 'digital' ? null : stock.trim() === '' ? null : Number(stock)
+    const keepConverting = !!converted && price.trim() === ''
+    const parsedStock = type !== 'physical' ? null : stock.trim() === '' ? null : Number(stock)
 
     setSaving(true)
     try {
@@ -120,14 +168,15 @@ export function ProductEditor({
           name: name.trim(),
           description: description.trim() || null,
           type,
-          price_kobo: priceKobo,
+          price_kobo: keepConverting ? undefined : priceKobo,
           currency,
           stock: parsedStock,
           out_of_stock: outOfStock,
           is_active: isActive,
+          ...(type === 'service' ? { service_location: location, service_address: location === 'customer' ? null : serviceAddress.trim() } : {}),
         })
-        onSaved({ ...res.product, images }, false)
-        toast.success('Product saved.')
+        onSaved({ ...(await saveDigitalFile(res.product)), images }, false)
+        toast.success(`${Noun} saved.`)
       } else {
         const res = await createProduct(storeId, {
           name: name.trim(),
@@ -138,21 +187,31 @@ export function ProductEditor({
           stock: parsedStock,
           out_of_stock: outOfStock,
           is_active: isActive,
+          ...(type === 'service' ? { service_location: location, service_address: location === 'customer' ? null : serviceAddress.trim() } : {}),
         })
         let latestProduct = res.product
-        for (const file of pendingFiles) {
-          const imgRes = await uploadProductImage(storeId, res.product.id, file)
-          latestProduct = imgRes.product
+        try {
+          for (const file of pendingFiles) {
+            const imgRes = await uploadProductImage(storeId, res.product.id, file)
+            latestProduct = imgRes.product
+          }
+          latestProduct = await saveDigitalFile(latestProduct)
+        } catch (err) {
+          // It exists now, so the next save must change it, not add it again.
+          toast.error(`${Noun} added, but not all its files. ${err instanceof Error ? err.message : 'Please add them again.'}`)
+          return
+        } finally {
+          setImages(latestProduct.images)
+          setPendingFiles([])
+          onSaved(latestProduct, true)
         }
-        setImages(latestProduct.images)
-        setPendingFiles([])
-        onSaved(latestProduct, true)
-        toast.success(isFirstProduct ? 'Congratulations! You added your first product.' : 'Product added.')
+        toast.success(isFirstProduct ? `Congratulations! You added your first ${noun}.` : `${Noun} added.`)
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Unable to save product.')
     } finally {
       setSaving(false)
+      setProgress(null)
     }
   }
 
@@ -162,7 +221,7 @@ export function ProductEditor({
     try {
       await deleteProduct(storeId, product.id)
       onDeleted(product.id)
-      toast.success('Product deleted.')
+      toast.success(`${Noun} deleted.`)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Unable to delete product.')
     } finally {
@@ -201,14 +260,14 @@ export function ProductEditor({
             disabled={saving || uploading}
             className="tap rounded-lg bg-[#16181d] hover:bg-black px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition disabled:opacity-50"
           >
-            {saving ? 'Saving…' : 'Save'}
+            {progress !== null ? `Uploading ${progress}%` : saving ? 'Saving…' : 'Save'}
           </button>
         </div>
       </div>
 
       <div className="flex items-center gap-3 mb-4">
         <Dialog.Title className="min-w-0 break-words text-xl font-bold text-[#111317]">
-          {name.trim() || (product ? 'Untitled product' : 'Add product')}
+          {name.trim() || (product ? `Untitled ${noun}` : `Add ${noun}`)}
         </Dialog.Title>
         <span
           className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
@@ -231,7 +290,7 @@ export function ProductEditor({
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Short sleeve t-shirt"
+              placeholder={type === 'service' ? 'Knotless braids' : 'Short sleeve t-shirt'}
               required
               maxLength={120}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-none"
@@ -261,7 +320,7 @@ export function ProductEditor({
                 aria-describedby="prod-desc-count"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Describe your product..."
+                placeholder={type === 'service' ? 'What’s included, how long it takes and where…' : 'Describe your product...'}
                 className="block min-h-[6rem] max-h-[60dvh] w-full resize-y overflow-y-auto bg-transparent px-3 py-0 text-sm leading-6 text-gray-900 focus:outline-none"
               />
               </div>
@@ -326,8 +385,8 @@ export function ProductEditor({
             </div>
             <p className="mt-2 text-xs text-gray-500">
               {imagesFull
-                ? `This product has the maximum of ${MAX_IMAGES} images.`
-                : `Up to ${MAX_IMAGES} images per product.`}
+                ? `This ${noun} has the maximum of ${MAX_IMAGES} images.`
+                : `Up to ${MAX_IMAGES} images per ${noun}.`}
             </p>
           </div>
         </div>
@@ -335,12 +394,14 @@ export function ProductEditor({
         {/* Category / Type & Pricing card */}
         <div className="rounded-2xl border border-gray-200/90 bg-white p-4 sm:p-5 shadow-xs space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="prod-type" className="block text-xs font-semibold text-gray-800 mb-1.5">
-                Product type
-              </label>
-              <Select id="prod-type" value={type} options={TYPE_OPTIONS} onChange={setType} />
-            </div>
+            {type !== 'service' && (
+              <div>
+                <label htmlFor="prod-type" className="block text-xs font-semibold text-gray-800 mb-1.5">
+                  Product type
+                </label>
+                <Select id="prod-type" value={type} options={TYPE_OPTIONS} onChange={setType} />
+              </div>
+            )}
 
             <div>
               <label htmlFor="prod-status" className="block text-xs font-semibold text-gray-800 mb-1.5">
@@ -373,10 +434,10 @@ export function ProductEditor({
                   type="number"
                   min={currency === 'USDC' ? '0.01' : '0'}
                   step="0.01"
-                  required
+                  required={!converted}
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
-                  placeholder={currency === 'USDC' ? '12.50' : '1000.00'}
+                  placeholder={converted ? 'Automatic' : currency === 'USDC' ? '12.50' : '1000.00'}
                   aria-describedby={oldPrice ? 'prod-price-old' : undefined}
                   className={`w-full rounded-lg border border-gray-300 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-none ${
                     currency === 'USDC' ? 'pl-3 pr-16' : 'pl-7 pr-3'
@@ -384,8 +445,10 @@ export function ProductEditor({
                 />
               </div>
               {oldPrice && (
-                <p id="prod-price-old" className="mt-1.5 text-xs text-amber-800">
-                  Was {oldPrice}. Enter a price in {CURRENCY_NAME[currency]} to show this product in your shop.
+                <p id="prod-price-old" className={`mt-1.5 text-xs ${converted ? 'text-gray-500' : 'text-amber-800'}`}>
+                  {converted
+                    ? `Your price is ${oldPrice}. Shoppers see ${converted}, which follows the exchange rate. Enter a price to fix it in ${CURRENCY_NAME[currency]}.`
+                    : `Was ${oldPrice}. Enter a price in ${CURRENCY_NAME[currency]} to show this product in your shop.`}
                 </p>
               )}
             </div>
@@ -409,6 +472,110 @@ export function ProductEditor({
             )}
           </div>
 
+          {type === 'service' && (
+            <div className="space-y-4">
+              <div>
+                <label htmlFor="prod-location" className="block text-xs font-semibold text-gray-800 mb-1.5">
+                  Where it happens
+                </label>
+                <Select id="prod-location" value={location} options={LOCATION_OPTIONS} onChange={setLocation} />
+                <p className="mt-1.5 text-xs text-gray-500">
+                  {location === 'customer'
+                    ? 'Customers enter their address at checkout, then agree a time with you.'
+                    : location === 'shop'
+                      ? 'Customers come to you. They agree a time with you after ordering.'
+                      : 'Customers pick your address or theirs at checkout, then agree a time with you.'}
+                </p>
+              </div>
+              {location !== 'customer' && (
+                <div>
+                  <label htmlFor="prod-service-address" className="block text-xs font-semibold text-gray-800 mb-1.5">
+                    Your address
+                  </label>
+                  <input
+                    id="prod-service-address"
+                    type="text"
+                    required
+                    maxLength={300}
+                    value={serviceAddress}
+                    onChange={(e) => setServiceAddress(e.target.value)}
+                    placeholder="12 Allen Avenue, Ikeja, Lagos"
+                    aria-describedby="prod-service-address-help"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-none"
+                  />
+                  <p id="prod-service-address-help" className="mt-1.5 text-xs text-gray-500">
+                    Everyone who visits your shop can see this address.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {type === 'digital' && (
+            <div>
+              <p className="block text-xs font-semibold text-gray-800 mb-1.5">File customers download</p>
+              <input
+                ref={digitalInputRef}
+                type="file"
+                aria-label="File customers download"
+                onChange={(e) => {
+                  handleDigitalFile(e.target.files?.[0])
+                  e.target.value = '' // so picking the same file again still works
+                }}
+                className="hidden"
+              />
+              {digitalFile ? (
+                <div className="flex items-center gap-3 rounded-lg border border-gray-300 px-3 py-2">
+                  <span className="material-symbols-rounded text-[20px] text-gray-500" aria-hidden="true">
+                    draft
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm text-gray-900">{digitalFile.name}</span>
+                    <span className="block text-xs text-gray-500">
+                      {fileSize(digitalFile.size)}
+                      {newFile && !saving && ' · uploads when you save'}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => digitalInputRef.current?.click()}
+                    className="tap text-xs font-semibold text-gray-800 underline underline-offset-2 disabled:opacity-50"
+                  >
+                    Replace
+                  </button>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => {
+                      setNewFile(null)
+                      if (!newFile) setFileRemoved(true)
+                    }}
+                    className="tap text-xs font-semibold text-red-600 underline underline-offset-2 disabled:opacity-50"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => digitalInputRef.current?.click()}
+                  className="tap flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-gray-300 bg-gray-50/70 px-3 py-4 text-sm font-medium text-gray-600 transition hover:bg-gray-100"
+                >
+                  <span className="material-symbols-rounded text-[20px]" aria-hidden="true">
+                    upload_file
+                  </span>
+                  Upload file
+                </button>
+              )}
+              <p className="mt-1.5 text-xs text-gray-500">
+                Any file up to 95 MB, kept private. Customers can download it once they’ve paid online, on the page and
+                from their email. If you arrange payment on WhatsApp, send it yourself.
+              </p>
+            </div>
+          )}
+
           <div className="flex items-center justify-between gap-4 border-t border-gray-100 pt-4">
             <div className="min-w-0">
               <p className="text-xs font-semibold text-gray-800">Out of stock</p>
@@ -429,6 +596,9 @@ export function ProductEditor({
     </div>
   )
 }
+
+const fileSize = (bytes: number) =>
+  bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 
 /** A product image with a remove button that asks first. */
 function ImageTile({

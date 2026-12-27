@@ -36,6 +36,30 @@ body {
   font-family: 'Schibsted Grotesk', var(--font-inter);
 }
 
+/* Shop pages: the seller's heading font (see themeStyle in lib/design.ts) */
+/* Text the seller can click and type over, in the store editor's preview */
+.edit-text {
+  min-width: 2ch;
+  cursor: text;
+  border-radius: 4px;
+  outline: 1px dashed transparent;
+  outline-offset: 4px;
+}
+.edit-text:hover {
+  outline-color: currentColor;
+}
+.edit-text:focus {
+  outline: 2px solid #2563eb;
+}
+.edit-text:empty::before {
+  content: attr(data-placeholder);
+  opacity: 0.55;
+}
+
+.storefront :is(h1, h2) {
+  font-family: var(--sf-heading-font);
+}
+
 .material-symbols-rounded {
   font-variation-settings: 'FILL' 0, 'wght' 450, 'GRAD' 0, 'opsz' 24;
   user-select: none;

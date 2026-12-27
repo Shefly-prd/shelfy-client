@@ -1,16 +1,22 @@
-const MAX_WIDTH = 1600
-const QUALITY = 0.82
+/** Product pictures are shown at most about 600px wide, so this is sharp on phones and laptops too. */
+export const PRODUCT_IMAGE_SIDE = 1200
+/** Shop designs have full-width pictures. */
+const DESIGN_IMAGE_SIDE = 1600
+/** Tried in order until the picture is light enough. Below the last one, flaws start to show. */
+const QUALITIES = [0.82, 0.75, 0.68]
+const TARGET_BYTES = 200 * 1024
 /** Same limit the API enforces (backend/src/config.ts). */
 const MAX_BYTES = 5 * 1024 * 1024
 
-const toBlob = (canvas: HTMLCanvasElement, type: string) =>
-  new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, QUALITY))
+const toBlob = (canvas: HTMLCanvasElement, type: string, quality: number) =>
+  new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality))
 
 /**
- * Shrinks a picked image before upload: at most 1600px wide, saved as WebP. Keeps the original when that is already
- * narrow enough and smaller. Throws a message for the seller if the file can't be opened or is still over 5 MB.
+ * Makes a picked image light before upload: neither side longer than `maxSide`, saved as WebP. Keeps the original
+ * only if that is already small enough and lighter. Throws a message for the seller if the file can't be opened or
+ * is still over 5 MB.
  */
-export async function compressImage(file: File): Promise<File> {
+export async function compressImage(file: File, maxSide = DESIGN_IMAGE_SIDE): Promise<File> {
   let bitmap: ImageBitmap
   try {
     // "from-image" applies the phone's rotation tag, so portrait photos stay upright.
@@ -19,9 +25,9 @@ export async function compressImage(file: File): Promise<File> {
     throw new Error("This image couldn't be opened. Please choose a JPEG, PNG or WebP image.")
   }
 
-  const scale = Math.min(1, MAX_WIDTH / bitmap.width)
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement('canvas')
-  canvas.width = Math.round(bitmap.width * scale)
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale))
   canvas.height = Math.max(1, Math.round(bitmap.height * scale))
   const ctx = canvas.getContext('2d')
   if (ctx) {
@@ -30,9 +36,18 @@ export async function compressImage(file: File): Promise<File> {
   }
   bitmap.close()
 
-  let blob = ctx && (await toBlob(canvas, 'image/webp'))
-  // Browsers that can't write WebP (older Safari) return PNG, which is large for photos.
-  if (blob && blob.type !== 'image/webp' && file.type === 'image/jpeg') blob = await toBlob(canvas, 'image/jpeg')
+  let blob: Blob | null = null
+  let type = 'image/webp'
+  for (const quality of ctx ? QUALITIES : []) {
+    blob = await toBlob(canvas, type, quality)
+    if (blob && blob.type !== type) {
+      // Browsers that can't write WebP (older Safari) return PNG, which is large for photos.
+      if (file.type !== 'image/jpeg') break
+      type = 'image/jpeg'
+      blob = await toBlob(canvas, type, quality)
+    }
+    if (blob && blob.size <= TARGET_BYTES) break
+  }
 
   const keepOriginal = !blob || (scale === 1 && blob.size >= file.size)
   const result =

@@ -9,7 +9,7 @@ interface QuantityStepperProps {
 /** Minus and plus buttons around a quantity. */
 export function QuantityStepper({ name, quantity, min = 0, max = Infinity, onChange }: QuantityStepperProps) {
   return (
-    <div className="flex shrink-0 items-center rounded-lg border border-gray-300 bg-white">
+    <div className="flex shrink-0 items-center rounded-lg border border-gray-300 bg-white text-gray-900">
       <QuantityButton label={`Remove one ${name}`} icon="remove" disabled={quantity <= min} onClick={() => onChange(-1)} />
       <span className="min-w-6 text-center text-xs font-semibold">{quantity}</span>
       <QuantityButton label={`Add one ${name}`} icon="add" disabled={quantity >= max} onClick={() => onChange(1)} />

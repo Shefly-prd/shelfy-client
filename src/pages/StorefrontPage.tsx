@@ -1,16 +1,21 @@
 import * as Dialog from '@radix-ui/react-dialog'
-import { FormEvent, ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { FormEvent, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { PhoneInput } from '../components/PhoneInput'
 import { QuantityStepper } from '../components/QuantityStepper'
 import { ProductDetail } from '../components/ProductDetail'
 import { Select } from '../components/Select'
+import { SkeletonImage } from '../components/SkeletonImage'
+import { CONTAINER, Notice, ProductsSkeleton, STORE_BUTTON, StoreFooter, StoreHeader, StoreSections } from '../components/storefront/StoreLayout'
 import { PRIMARY_BUTTON } from '../components/ui'
 import { loadUnpaidOrder, saveUnpaidOrder, UnpaidOrder, UsdcPayment } from '../components/UsdcPayment'
+import { goToMoneyMoves, loadMoneyMovesOrder, MoneyMovesOrder, MoneyMovesPayment, saveMoneyMovesOrder } from '../payments/MoneyMovesPayment'
 import { ApiResponseError, getPublicStorefront, placeStorefrontOrder, PublicProduct, PublicStore } from '../lib/api'
+import { buildTemplate, themeStyle } from '../lib/design'
 import { formatMoney } from '../lib/money'
 import { EMPTY_PHONE, PhoneValue, toInternational } from '../lib/phone'
 import { NIGERIAN_STATES } from '../lib/states'
+import { displayStoreName } from '../lib/storeName'
 import { ignoreToasts, toast } from '../lib/toast'
 
 interface CartLine {
@@ -23,9 +28,10 @@ const FIELD =
   'tap w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-gray-900 focus:outline-none'
 const LABEL = 'block text-xs font-semibold text-gray-800 mb-1.5'
 const STATE_OPTIONS = NIGERIAN_STATES.map((state) => ({ value: state, label: state }))
-const CONTAINER = 'mx-auto w-full max-w-6xl px-4 sm:px-6'
 
-type OrderResult = { reference: string; whatsappUrl: string | null; paid?: boolean }
+import { PaidDownloads } from '../components/PaidDownloads'
+
+type OrderResult = { reference: string; whatsappUrl: string | null; paid?: boolean; token?: string }
 
 /** The shop page on a shop's own address, e.g. https://kora.shefly.store or its custom domain. */
 export function ShopHostStorefront() {
@@ -44,8 +50,9 @@ function Storefront({ subdomain }: { subdomain: string | null }) {
   // Same component for every address on the shop, so the cart survives moving between pages.
   const productSlug = useParams()['*']?.match(/^p\/([^/]+)\/?$/)?.[1]
   const listScroll = useRef(0)
-  const [cartOpen, setCartOpen] = useState(false)
-  const [logoFailed, setLogoFailed] = useState(false)
+  // Set when Money Moves has just sent the shopper back.
+  const [returned] = useState(() => new URLSearchParams(window.location.search).get('paid_order'))
+  const [cartOpen, setCartOpen] = useState(!!returned)
   const [store, setStore] = useState<PublicStore | null>(null)
   const [products, setProducts] = useState<PublicProduct[]>([])
   const [loading, setLoading] = useState(true)
@@ -55,6 +62,7 @@ function Storefront({ subdomain }: { subdomain: string | null }) {
   const [cart, setCart] = useState<CartLine[]>([])
   const [phone, setPhone] = useState<PhoneValue>(EMPTY_PHONE)
   const [deliveryState, setDeliveryState] = useState('')
+  const [serviceAt, setServiceAt] = useState<'customer' | 'shop'>('customer')
   const [stateMissing, setStateMissing] = useState(false)
   const [sending, setSending] = useState(false)
   const [result, setResult] = useState<OrderResult | null>(null)
@@ -64,6 +72,17 @@ function Storefront({ subdomain }: { subdomain: string | null }) {
     setUnpaidState(order)
     saveUnpaidOrder(subdomain, order)
   }
+
+  const [nairaOrder, setNairaOrderState] = useState<MoneyMovesOrder | null>(() => loadMoneyMovesOrder(subdomain, returned))
+  const setNairaOrder = (order: MoneyMovesOrder | null) => {
+    setNairaOrderState(order)
+    saveMoneyMovesOrder(subdomain, order)
+  }
+
+  // Refreshing or sharing the page shouldn't look like coming back from paying.
+  useEffect(() => {
+    if (returned) window.history.replaceState(window.history.state, '', window.location.pathname)
+  }, [returned])
 
   useEffect(() => {
     let cancelled = false
@@ -97,14 +116,14 @@ function Storefront({ subdomain }: { subdomain: string | null }) {
 
   useEffect(() => {
     const previous = document.title
-    document.title = store ? `${product ? `${product.name} | ` : ''}${store.name} | Shefly` : 'Storefront | Shefly'
+    document.title = store ? `${product ? `${product.name} | ` : ''}${displayStoreName(store.name)} | Shefly` : 'Storefront | Shefly'
     return () => {
       document.title = previous
     }
   }, [store, product])
 
   const currency = store?.currency || 'NGN'
-  const paidOnline = currency === 'USDC'
+  const paidOnline = currency === 'USDC' || !!store?.moneymoves_mode
   const money = (amount: number) => formatMoney(amount, currency)
 
   const addToCart = (product: PublicProduct, quantity = 1) => {
@@ -122,6 +141,15 @@ function Storefront({ subdomain }: { subdomain: string | null }) {
         .map((line) => (line.product.id === id ? { ...line, quantity: line.quantity + delta } : line))
         .filter((line) => line.quantity > 0),
     )
+
+  /** New prices in the list and the cart, keeping what the shopper typed. */
+  const refreshPrices = async () => {
+    const data = await getPublicStorefront(subdomain).catch(() => null)
+    if (!data) return
+    setStore(data.store)
+    setProducts(data.products)
+    setCart((prev) => prev.map((line) => ({ ...line, product: data.products.find((p) => p.id === line.product.id) ?? line.product })))
+  }
 
   const handleOrder = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -145,7 +173,9 @@ function Storefront({ subdomain }: { subdomain: string | null }) {
         delivery_state: (needsDelivery && deliveryState) || undefined,
         delivery_landmark: value('delivery_landmark') || undefined,
         note: value('note') || undefined,
+        service_at: choices.length > 0 ? serviceAt : undefined,
         currency,
+        expected_total_kobo: total,
         items: cart.map((line) => ({ product_id: line.product.id, quantity: line.quantity })),
       })
       setCart([]) // also unmounts the form, which clears its fields
@@ -157,12 +187,34 @@ function Storefront({ subdomain }: { subdomain: string | null }) {
           reference: data.order.reference,
           total: formatMoney(data.order.total_kobo, data.order.currency),
           payment: data.payment,
+          token: data.token,
           savedAt: Date.now(),
         })
+      }
+      if (data.moneymoves) {
+        const { token, amount_kobo, mode } = data.moneymoves
+        const { reference } = data.order
+        setNairaOrder({
+          reference,
+          total: formatMoney(amount_kobo, 'NGN'),
+          token,
+          test: mode === 'test',
+          whatsappUrl: data.whatsapp_url,
+          savedAt: Date.now(),
+        })
+        try {
+          await goToMoneyMoves(subdomain, reference, token)
+          return
+        } catch (err) {
+          // The order exists. Either the shop arranges payment, or the Pay button is there to try again.
+          if (err instanceof ApiResponseError && err.code === 'ARRANGE_WITH_SHOP') setNairaOrder(null)
+          throw err
+        }
       }
       toast.success(`Order ${data.order.reference} created.${data.payment ? ' Now pay for it.' : ''}`)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not place order.')
+      if (err instanceof ApiResponseError && err.code === 'PRICES_CHANGED') await refreshPrices()
     } finally {
       setSending(false)
     }
@@ -171,173 +223,95 @@ function Storefront({ subdomain }: { subdomain: string | null }) {
   const count = cart.reduce((sum, line) => sum + line.quantity, 0)
   const total = cart.reduce((sum, line) => sum + line.product.price_kobo * line.quantity, 0)
 
-  const needsDelivery = cart.some((line) => line.product.type === 'physical')
+  // Services happen where the seller says, or where the customer picks.
+  const services = cart.map((line) => line.product).filter((p) => p.type === 'service')
+  const choices = services.filter((p) => p.service_location === 'both')
+  const atShop = services.filter((p) => p.service_location === 'shop' || (p.service_location === 'both' && serviceAt === 'shop'))
+  const hasPhysical = cart.some((line) => line.product.type === 'physical')
+  const needsDelivery = hasPhysical || services.length > atShop.length
+
+  // Shops without a saved design get the standard look.
+  const design = store?.design || buildTemplate('classic', store?.name || '')
 
   return (
-    <div className="min-h-dvh flex flex-col bg-[#f1f2f4] text-[#111317]">
-      <header className="sticky top-0 z-20 border-b border-gray-200 bg-white">
-        <div className="flex h-14 w-full items-center justify-between gap-4 px-4 sm:px-6">
-          <Link to={homeHref} className="flex min-w-0 items-center gap-2.5">
-            {store?.logo_url && !logoFailed && (
-              <img
-                src={store.logo_url}
-                alt=""
-                onError={() => setLogoFailed(true)}
-                className="h-8 max-w-[140px] shrink-0 object-contain"
-              />
-            )}
-            <span className="truncate text-sm font-bold">{store?.name || 'Shefly'}</span>
-          </Link>
-          <button
-            type="button"
-            onClick={() => setCartOpen(true)}
-            aria-label={`Open cart, ${count} ${count === 1 ? 'item' : 'items'}`}
-            className={`${PRIMARY_BUTTON} tap shrink-0 px-3.5 py-2 text-xs`}
-          >
-            <span className="material-symbols-rounded text-[18px]" aria-hidden="true">
-              shopping_bag
-            </span>
-            Cart
-            {count > 0 && (
-              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-bold text-[#111317]">
-                {count}
-              </span>
-            )}
-          </button>
-        </div>
-      </header>
+    <div style={themeStyle(design.theme)} className="storefront min-h-dvh flex flex-col bg-[var(--sf-bg)] text-[color:var(--sf-text)]">
+      <StoreHeader
+        store={store}
+        loading={loading}
+        homeHref={homeHref}
+        announcement={store ? design.announcement : ''}
+        count={count}
+        onCart={() => setCartOpen(true)}
+      />
 
-      <main className={`${CONTAINER} flex-1 py-6 sm:py-8`}>
-        {loading && <p className="py-16 text-center text-sm text-gray-500">Loading products…</p>}
-
-        {failure === 'not-found' && (
-          <Notice icon="storefront" title="This store isn't available" role="alert">
-            Check the address, or try again later.
-          </Notice>
-        )}
-
-        {failure === 'unreachable' && (
-          <>
-            <Notice icon="cloud_off" title="We couldn't load this shop" role="alert">
-              Check your internet connection, then try again.
-            </Notice>
-            <p className="mt-4 text-center">
-              <button
-                type="button"
-                onClick={() => setAttempt((n) => n + 1)}
-                className={`${PRIMARY_BUTTON} tap px-4 py-2 text-xs`}
-              >
-                Try again
-              </button>
-            </p>
-          </>
-        )}
-
-        {store && productSlug && product && (
-          <ProductDetail
-            key={product.id}
-            product={product}
-            price={money(product.price_kobo)}
-            inCart={cart.find((line) => line.product.id === product.id)?.quantity || 0}
+      {store && !productSlug ? (
+        <main className="flex-1">
+          <StoreSections
+            store={store}
+            products={products}
+            updatingPrices={updatingPrices}
+            design={design}
             homeHref={homeHref}
-            onAdd={(quantity) => addToCart(product, quantity)}
+            onAdd={addToCart}
+            onOpenProduct={() => {
+              listScroll.current = window.scrollY
+            }}
           />
-        )}
+        </main>
+      ) : (
+        <main className={`${CONTAINER} flex-1 py-6 sm:py-8`}>
+          {loading && <ProductsSkeleton />}
 
-        {store && productSlug && !product && (
-          <>
-            <Notice icon="sell" title="This product isn't available">
-              It may have been removed or the link may be wrong.
+          {failure === 'not-found' && (
+            <Notice icon="storefront" title="This store isn't available" role="alert">
+              Check the address, or try again later.
             </Notice>
-            <p className="mt-4 text-center">
-              <Link to={homeHref} className={`${PRIMARY_BUTTON} tap px-4 py-2 text-xs`}>
-                See all products
-              </Link>
-            </p>
-          </>
-        )}
+          )}
 
-        {store && !productSlug && (
-          <>
-            <h1 className="text-xl font-bold">Products</h1>
-            <p className="mt-1 max-w-2xl whitespace-pre-line text-xs sm:text-sm leading-relaxed text-gray-500">
-              {store.description || (paidOnline ? 'Browse our latest products and pay with USDC.' : 'Browse our latest products and place your order on WhatsApp.')}
-            </p>
-            {products.length === 0 ? (
-              <div className="mt-6">
-                {updatingPrices ? (
-                  <Notice icon="sell" title="Prices are being updated">
-                    This shop's products will be back shortly. Please check again soon.
-                  </Notice>
-                ) : (
-                  <Notice icon="sell" title="No products yet">
-                    New products will show here. Please check back soon.
-                  </Notice>
-                )}
-              </div>
-            ) : (
-              <ul className="mt-6 grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-                {products.map((product) => (
-                  <li
-                    key={product.id}
-                    className="relative flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white transition hover:border-gray-300"
-                  >
-                    <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden border-b border-gray-100 bg-gray-100">
-                      {product.images[0] ? (
-                        <img
-                          src={product.images[0].url}
-                          alt=""
-                          loading="lazy"
-                          className={`absolute inset-0 h-full w-full object-cover ${product.in_stock ? '' : 'opacity-60'}`}
-                        />
-                      ) : (
-                        <span className="material-symbols-rounded text-[32px] text-gray-300" aria-hidden="true">
-                          image
-                        </span>
-                      )}
-                      {!product.in_stock && (
-                        <span className="absolute left-2 top-2 rounded-full bg-[#16181d] px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                          Sold out
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex flex-1 flex-col p-3">
-                      <h2 title={product.name} className="line-clamp-1 break-all text-sm font-semibold leading-snug">
-                        {/* The link covers the whole card; the cart button sits above it. */}
-                        <Link
-                          to={`${homeHref === '/' ? '' : homeHref}/p/${product.slug}`}
-                          onClick={() => {
-                            listScroll.current = window.scrollY
-                          }}
-                          className="after:absolute after:inset-0 after:rounded-2xl focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-gray-900"
-                        >
-                          {product.name}
-                        </Link>
-                      </h2>
-                      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
-                        <p className="text-sm font-bold">{money(product.price_kobo)}</p>
-                        <button
-                          type="button"
-                          disabled={!product.in_stock}
-                          onClick={() => addToCart(product)}
-                          aria-label={product.in_stock ? `Add ${product.name} to cart` : `${product.name} is sold out`}
-                          className="tap relative z-10 w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs sm:w-auto font-semibold text-gray-800 transition hover:bg-gray-50 disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-500"
-                        >
-                          {product.in_stock ? 'Add to cart' : 'Sold out'}
-                        </button>
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        )}
-      </main>
+          {failure === 'unreachable' && (
+            <>
+              <Notice icon="cloud_off" title="We couldn't load this shop" role="alert">
+                Check your internet connection, then try again.
+              </Notice>
+              <p className="mt-4 text-center">
+                <button
+                  type="button"
+                  onClick={() => setAttempt((n) => n + 1)}
+                  className={`${STORE_BUTTON} tap px-4 py-2 text-xs`}
+                >
+                  Try again
+                </button>
+              </p>
+            </>
+          )}
 
-      <footer className="border-t border-gray-200 bg-white">
-        <p className={`${CONTAINER} py-4 text-center text-xs text-gray-500`}>Powered by Shefly</p>
-      </footer>
+          {store && productSlug && product && (
+            <ProductDetail
+              key={product.id}
+              product={product}
+              price={money(product.price_kobo)}
+              inCart={cart.find((line) => line.product.id === product.id)?.quantity || 0}
+              homeHref={homeHref}
+              onAdd={(quantity) => addToCart(product, quantity)}
+            />
+          )}
+
+          {store && productSlug && !product && (
+            <>
+              <Notice icon="sell" title="This product isn't available">
+                It may have been removed or the link may be wrong.
+              </Notice>
+              <p className="mt-4 text-center">
+                <Link to={homeHref} className={`${STORE_BUTTON} tap px-4 py-2 text-xs`}>
+                  See all products
+                </Link>
+              </p>
+            </>
+          )}
+        </main>
+      )}
+
+      <StoreFooter store={store} footer={design.footer} />
 
       <Dialog.Root open={cartOpen} onOpenChange={setCartOpen}>
         <Dialog.Portal>
@@ -375,6 +349,7 @@ function Storefront({ subdomain }: { subdomain: string | null }) {
                       reference: unpaid.reference,
                       whatsappUrl: prev?.reference === unpaid.reference ? prev.whatsappUrl : null,
                       paid: true,
+                      token: unpaid.token,
                     }))
                     setUnpaid(null)
                     toast.success(`Order ${unpaid.reference} is paid. Thank you!`)
@@ -382,7 +357,29 @@ function Storefront({ subdomain }: { subdomain: string | null }) {
                 />
               )}
 
-              {result && result.reference !== unpaid?.reference && (
+              {nairaOrder && (
+                <MoneyMovesPayment
+                  key={nairaOrder.reference}
+                  subdomain={subdomain}
+                  order={nairaOrder}
+                  confirming={nairaOrder.reference === returned}
+                  onPaid={() => {
+                    setResult({ reference: nairaOrder.reference, whatsappUrl: nairaOrder.whatsappUrl, paid: true, token: nairaOrder.token })
+                    setNairaOrder(null)
+                    toast.success(`Order ${nairaOrder.reference} is paid. Thank you!`)
+                  }}
+                  onArrange={() => {
+                    setResult({ reference: nairaOrder.reference, whatsappUrl: nairaOrder.whatsappUrl })
+                    setNairaOrder(null)
+                  }}
+                  onDismiss={() => {
+                    setNairaOrder(null)
+                    setResult(null)
+                  }}
+                />
+              )}
+
+              {result && result.reference !== unpaid?.reference && result.reference !== nairaOrder?.reference && (
                 <div
                   className="mb-5 rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm"
                 >
@@ -394,6 +391,9 @@ function Storefront({ subdomain }: { subdomain: string | null }) {
                       </span>
                     )}
                   </p>
+                  {result.paid && result.token && (
+                    <PaidDownloads subdomain={subdomain} reference={result.reference} token={result.token} />
+                  )}
                   {result.whatsappUrl ? (
                     <>
                       <p className="mt-1 text-xs">{result.paid
@@ -415,7 +415,7 @@ function Storefront({ subdomain }: { subdomain: string | null }) {
               )}
 
               {cart.length === 0 ? (
-                !result && !unpaid && <p className="py-12 text-center text-sm text-gray-500">Your cart is empty.</p>
+                !result && !unpaid && !nairaOrder && <p className="py-12 text-center text-sm text-gray-500">Your cart is empty.</p>
               ) : (
                 <>
                   <ul className="divide-y divide-gray-100">
@@ -423,7 +423,7 @@ function Storefront({ subdomain }: { subdomain: string | null }) {
                       <li key={product.id} className="flex items-center gap-3 py-3 first:pt-0">
                         <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md border border-gray-200 bg-gray-50">
                           {product.images[0] ? (
-                            <img src={product.images[0].url} alt="" className="h-full w-full object-cover" />
+                            <SkeletonImage src={product.images[0].url} className="h-full w-full" />
                           ) : (
                             <span className="material-symbols-rounded text-[18px] text-gray-300" aria-hidden="true">
                               image
@@ -482,9 +482,37 @@ function Storefront({ subdomain }: { subdomain: string | null }) {
                         className={FIELD}
                       />
                     </div>
+                    {choices.length > 0 && (
+                      <fieldset>
+                        <legend className="pt-1 text-sm font-bold">Where do you want the service?</legend>
+                        <div className="mt-2 space-y-2">
+                          {([['customer', 'At my place'], ['shop', 'At the shop’s address']] as const).map(([at, label]) => (
+                            <label key={at} className="tap flex cursor-pointer items-center gap-2.5 rounded-lg border border-gray-300 px-3 py-2 text-sm has-[:checked]:border-gray-900">
+                              <input
+                                type="radio"
+                                name="service_at"
+                                checked={serviceAt === at}
+                                onChange={() => setServiceAt(at)}
+                                className="accent-[#16181d]"
+                              />
+                              {label}
+                            </label>
+                          ))}
+                        </div>
+                      </fieldset>
+                    )}
+                    {atShop.length > 0 && (
+                      <div className="rounded-lg bg-gray-50 px-3 py-2.5 text-xs text-gray-700">
+                        {atShop.map((p) => (
+                          <p key={p.id} className="break-words">
+                            <span className="font-semibold">{p.name}:</span> {p.service_address}
+                          </p>
+                        ))}
+                      </div>
+                    )}
                     {needsDelivery && (
                       <fieldset className="space-y-4">
-                        <legend className="pt-1 text-sm font-bold">Delivery address</legend>
+                        <legend className="pt-1 text-sm font-bold">{hasPhysical ? 'Delivery address' : 'Your address'}</legend>
                         <div>
                           <label htmlFor="order-address" className={LABEL}>
                             Street address
@@ -569,18 +597,6 @@ function Storefront({ subdomain }: { subdomain: string | null }) {
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
-    </div>
-  )
-}
-
-function Notice({ icon, title, role, children }: { icon: string; title: string; role?: 'alert'; children: ReactNode }) {
-  return (
-    <div role={role} className="rounded-2xl border border-gray-200 bg-white p-12 text-center">
-      <span className="material-symbols-rounded text-[40px] text-gray-400" aria-hidden="true">
-        {icon}
-      </span>
-      <h2 className="mt-3 text-base font-bold">{title}</h2>
-      <p className="mt-1 text-xs text-gray-500">{children}</p>
     </div>
   )
 }
