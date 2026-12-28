@@ -3,6 +3,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import Avatar from 'boring-avatars'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { GlyphName, PixelGlyph } from '../components/LandingParts'
 import { DomainSettings } from '../components/DomainSettings'
 import { OrderDetails } from '../components/OrderDetails'
 import { PaymentOptions } from '../components/PaymentOptions'
@@ -342,7 +343,7 @@ export default function Dashboard() {
       }))}
       onChange={(status) => void handleOrderStatusChange(order.id, status)}
       disabled={ORDER_TRANSITIONS[order.status].length === 0}
-      className="tap rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-xs"
+      className="tap rounded-[4px] border border-neutral-300 bg-white px-2.5 py-1 text-xs"
     />
   )
 
@@ -376,7 +377,7 @@ export default function Dashboard() {
       onClick={() =>
         showArchived ? void handleArchiveOrder(order.id, false) : setConfirmArchiveId(order.id)
       }
-      className="tap rounded-lg border border-gray-300 bg-white hover:bg-gray-50 px-2.5 py-1 font-semibold text-gray-800 disabled:opacity-50"
+      className="tap rounded-[4px] border border-neutral-300 bg-white hover:bg-neutral-50 px-2.5 py-1 font-semibold text-neutral-800 disabled:opacity-50"
     >
       {showArchived ? 'Restore' : 'Archive order'}
     </button>
@@ -384,14 +385,14 @@ export default function Dashboard() {
 
   if (loading) {
     return (
-      <div className="min-h-dvh bg-[#f1f2f4] flex items-center justify-center text-sm text-gray-500">
+      <div className="min-h-dvh bg-[#f9f9f9] flex items-center justify-center text-sm text-[#626262]">
         Loading your store…
       </div>
     )
   }
 
   return (
-    <div className="h-dvh overflow-hidden flex bg-[#141619] text-[#111317]">
+    <div className="h-dvh overflow-hidden flex bg-[#f9f9f9] text-[#181818]">
       {/* Mobile backdrop */}
       {mobileNavOpen && (
         <div
@@ -400,9 +401,9 @@ export default function Dashboard() {
         />
       )}
 
-      {/* Left Dark Sidebar */}
+      {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 h-full bg-[#141619] text-zinc-300 flex flex-col transition-all duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 h-full border-r border-[#e9e9e9] bg-[#f9f9f9] flex flex-col transition-all duration-200 lg:static lg:translate-x-0 ${
           sidebarCollapsed ? 'lg:w-[68px] w-60' : 'w-60'
         } ${mobileNavOpen ? 'translate-x-0' : 'invisible -translate-x-full lg:visible'}`}
       >
@@ -412,16 +413,16 @@ export default function Dashboard() {
           <div className={`flex items-center pt-1 ${sidebarCollapsed ? 'lg:justify-center justify-between px-1' : 'justify-between px-2'}`}>
             <Link
               to="/"
-              className={`text-lg font-bold tracking-tight text-white ${sidebarCollapsed ? 'lg:hidden' : ''}`}
+              className={`text-[22px] font-bold leading-none tracking-[-0.04em] ${sidebarCollapsed ? 'lg:hidden' : ''}`}
             >
-              Shefly<span className="text-[#3b82f6]">.</span>
+              Shefly<span className="text-[#1665d8]">.</span>
             </Link>
             <button
               type="button"
               onClick={() => setSidebarCollapsed((prev) => !prev)}
               aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="hidden lg:inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-400 hover:bg-white/[0.08] hover:text-white transition"
+              className="hidden lg:inline-flex h-7 w-7 items-center justify-center rounded-[3px] text-[#626262] hover:bg-[#ececec] hover:text-[#181818] transition"
             >
               <span className="material-symbols-rounded text-[18px]">
                 {sidebarCollapsed ? 'left_panel_open' : 'left_panel_close'}
@@ -430,7 +431,7 @@ export default function Dashboard() {
             <button
               type="button"
               onClick={() => setMobileNavOpen(false)}
-              className="tap lg:hidden inline-flex items-center justify-center text-zinc-400 hover:text-white"
+              className="tap lg:hidden inline-flex items-center justify-center text-[#626262] hover:text-[#181818]"
               aria-label="Close sidebar"
             >
               <span className="material-symbols-rounded text-[20px]">close</span>
@@ -444,13 +445,13 @@ export default function Dashboard() {
               onClick={() => setSidebarCollapsed(false)}
               title="Search"
               aria-label="Search"
-              className="hidden lg:flex w-full h-8 items-center justify-center rounded-lg bg-[#23262b] border border-white/10 text-zinc-400 hover:text-white transition"
+              className="hidden lg:flex w-full h-8 items-center justify-center rounded-[4px] bg-white border border-[#e2e2e2] text-[#626262] hover:text-[#181818] transition"
             >
               <span className="material-symbols-rounded text-[17px]">search</span>
             </button>
           ) : null}
           <div className={`relative ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
-            <span className="material-symbols-rounded absolute left-2.5 top-1/2 -translate-y-1/2 text-[17px] text-zinc-400">
+            <span className="material-symbols-rounded absolute left-2.5 top-1/2 -translate-y-1/2 text-[17px] text-[#626262]">
               search
             </span>
             <input
@@ -462,9 +463,9 @@ export default function Dashboard() {
               }}
               aria-label="Search products and orders"
               placeholder="Search"
-              className="tap w-full rounded-lg bg-[#23262b] border border-white/10 pl-8 pr-12 py-1.5 text-xs text-white placeholder:text-zinc-400 focus:outline-none focus:border-white/25"
+              className="tap w-full rounded-[4px] bg-white border border-[#e2e2e2] pl-8 pr-12 py-2 text-xs placeholder:text-[#626262] focus:outline-none focus:border-[#181818]"
             />
-            <span className="hidden lg:block absolute right-2 top-1/2 -translate-y-1/2 rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-zinc-400">
+            <span className="hidden lg:block absolute right-2 top-1/2 -translate-y-1/2 rounded-[3px] bg-[#ececec] px-1.5 py-0.5 text-[10px] text-[#626262]">
               Ctrl K
             </span>
           </div>
@@ -481,13 +482,13 @@ export default function Dashboard() {
                   onClick={() => selectSection(item.id)}
                   title={item.label}
                   aria-label={badge ? `${item.label}, ${badge} new` : undefined}
-                  className={`tap relative w-full flex items-center rounded-lg py-2 text-sm lg:text-xs font-medium transition ${
+                  className={`tap relative w-full flex items-center rounded-[6px] py-2.5 text-sm lg:text-[13px] font-medium tracking-[-0.01em] transition ${
                     item.sub ? 'gap-2 pl-9 pr-2.5' : 'gap-2.5 px-2.5'
                   } ${sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''
                   } ${
                     active
-                      ? 'bg-[#2a2e35] text-white'
-                      : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
+                      ? 'bg-white shadow-[0_1px_2px_rgba(24,24,24,0.08),0_8px_16px_-8px_rgba(24,24,24,0.16)]'
+                      : 'text-[#4d4d4d] hover:bg-[#ececec] hover:text-[#181818]'
                   }`}
                 >
                   <span className={`material-symbols-rounded shrink-0 ${item.sub ? 'text-[16px]' : 'text-[18px]'}`}>{item.icon}</span>
@@ -500,7 +501,7 @@ export default function Dashboard() {
         </div>
 
         {/* Bottom Store Card */}
-        <div className="shrink-0 p-3 border-t border-white/10 space-y-2.5">
+        <div className="shrink-0 p-3 border-t border-[#e9e9e9] space-y-2.5">
           {plan && (
             <SidebarPlan
               plan={plan}
@@ -512,7 +513,7 @@ export default function Dashboard() {
           {activeStore && (
             <div
               title={activeStore.name}
-              className={`flex items-center rounded-xl bg-white/[0.05] py-2 ${
+              className={`flex items-center rounded-[6px] border border-[#e9e9e9] bg-white py-2 ${
                 sidebarCollapsed ? 'lg:justify-center lg:px-1 px-2.5' : 'px-2.5'
               }`}
             >
@@ -524,7 +525,7 @@ export default function Dashboard() {
                   size={28}
                   square
                   colors={['#2563eb', '#60a5fa', '#fbbf24', '#f472b6', '#34d399']}
-                  className="shrink-0 rounded-md"
+                  className="shrink-0 rounded-[3px]"
                   aria-hidden="true"
                 />
                 <div className={`min-w-0 ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
@@ -534,12 +535,12 @@ export default function Dashboard() {
                       value={activeStore.id}
                       options={stores.map((s) => ({ value: s.id, label: s.name }))}
                       onChange={switchStore}
-                      className="tap w-full rounded-md text-xs font-semibold text-white"
+                      className="tap w-full rounded-[3px] text-xs font-semibold"
                     />
                   ) : (
-                    <p className="truncate text-xs font-semibold text-white">{activeStore.name}</p>
+                    <p className="truncate text-xs font-semibold">{activeStore.name}</p>
                   )}
-                  <p className="truncate text-[10px] text-zinc-400">{activeStore.subdomain}.shefly.store</p>
+                  <p className="truncate text-[11px] text-[#626262]">{activeStore.subdomain}.shefly.store</p>
                 </div>
               </div>
             </div>
@@ -550,7 +551,7 @@ export default function Dashboard() {
             onClick={handleLogout}
             disabled={loggingOut}
             title="Logout"
-            className="tap w-full flex items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/[0.04] hover:bg-white/[0.1] px-2.5 py-2 text-xs font-medium text-zinc-200 transition disabled:opacity-50"
+            className="tap w-full flex items-center justify-center gap-2 rounded-[4px] border border-[#dcdcdc] bg-white hover:bg-[#f1f1f1] px-2.5 py-2 text-xs font-medium transition disabled:opacity-50"
           >
             <span className="material-symbols-rounded text-[16px]">logout</span>
             <span className={sidebarCollapsed ? 'lg:hidden' : ''}>
@@ -560,22 +561,22 @@ export default function Dashboard() {
         </div>
       </aside>
 
-      {/* Rounded White/Light Main Content Container */}
-      <div className="flex-1 min-w-0 h-full lg:py-2 lg:pr-2 flex flex-col overflow-hidden">
-        <div className="flex-1 min-h-0 flex flex-col bg-[#f1f2f4] lg:rounded-2xl overflow-hidden shadow-xl">
+      {/* Main content */}
+      <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         {/* Top Bar */}
-        <header className="shrink-0 z-20 bg-white border-b border-gray-200 px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+        <header className="shrink-0 z-20 bg-[#f9f9f9] border-b border-[#e9e9e9] px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
               aria-label={newCount > 0 ? `Open navigation, ${newCount} new orders` : 'Open navigation'}
-              className="tap relative lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 text-gray-700"
+              className="tap relative lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-[4px] border border-[#e9e9e9] text-neutral-700"
             >
               <span className="material-symbols-rounded text-[20px]">menu</span>
               {newCount > 0 && <NewBadge count={newCount} className="absolute -right-2 -top-1.5" />}
             </button>
-            <span className="truncate text-sm font-semibold text-gray-900 capitalize">{section}</span>
+            <span className="truncate text-sm font-semibold text-neutral-900 capitalize">{section}</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -584,7 +585,7 @@ export default function Dashboard() {
                 type="button"
                 onClick={() => void setPublished(true)}
                 disabled={savingStore}
-                className="tap whitespace-nowrap rounded-lg border border-gray-300 bg-white hover:bg-gray-50 px-3 py-1.5 text-xs font-medium text-gray-800 transition disabled:opacity-50"
+                className="tap whitespace-nowrap rounded-[4px] border border-neutral-300 bg-white hover:bg-neutral-50 px-3 py-1.5 text-xs font-medium text-neutral-800 transition disabled:opacity-50"
               >
                 Publish store
               </button>
@@ -596,7 +597,7 @@ export default function Dashboard() {
                 setEditingProduct('new')
               }}
               aria-label={`Add ${noun}`}
-              className="tap inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#16181d] hover:bg-black px-3 sm:px-3.5 py-1.5 text-xs font-semibold text-white transition"
+              className="tap inline-flex items-center justify-center gap-1.5 rounded-[4px] bg-[#181818] hover:bg-[#363636] px-3 sm:px-3.5 py-1.5 text-xs font-semibold text-white transition"
             >
               <span className="material-symbols-rounded text-[16px]">add</span>
               <span className="hidden sm:inline">Add {noun}</span>
@@ -615,50 +616,49 @@ export default function Dashboard() {
           {/* HOME */}
           {section === 'home' && (
             <div className="max-w-5xl mx-auto space-y-6">
-              <div>
-                <h1 className="text-xl sm:text-2xl font-bold text-[#111317]">
+              <div className="sky overflow-hidden rounded-[10px] border border-[#e9e9e9] px-5 pb-9 pt-10 sm:px-8 sm:pb-12 sm:pt-14">
+                <h1 className="break-words text-[28px] font-semibold leading-[1.1] tracking-[-0.03em] sm:text-[36px]">
                   Welcome{activeStore ? `, ${activeStore.name}` : ''}
                 </h1>
-                <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
+                <p className="mt-2.5 text-sm tracking-[-0.01em] sm:text-base">
                   Manage your products, orders, and storefront from one place.
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="rounded-2xl border border-gray-200 bg-white p-5">
-                  <p className="text-xs font-medium text-gray-500">Total products{serviceCount > 0 && ' and services'}</p>
-                  <p className="mt-2 text-2xl font-bold text-[#111317]">{products.length}</p>
-                </div>
-                <div className="rounded-2xl border border-gray-200 bg-white p-5">
-                  <p className="text-xs font-medium text-gray-500">Total orders</p>
-                  <p className="mt-2 text-2xl font-bold text-[#111317]">{orders.length}</p>
-                </div>
+              <div className="grid grid-cols-1 border-l border-t border-[#e9e9e9] sm:grid-cols-2">
+                <StatCard
+                  glyph="bag"
+                  color="text-[#1665d8]"
+                  label={`Total products${serviceCount > 0 ? ' and services' : ''}`}
+                  value={products.length}
+                />
+                <StatCard glyph="chat" color="text-[#5fbf74]" label="Total orders" value={orders.length} />
               </div>
 
               {/* Setup checklist card */}
-              <div className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 space-y-4">
+              <div className="rounded-[10px] border border-[#e9e9e9] bg-white p-4 sm:p-6 space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h2 className="text-base font-bold text-[#111317]">Setup guide</h2>
-                    <p className="text-xs text-gray-500 mt-0.5">
+                    <h2 className="text-lg font-semibold tracking-[-0.02em] text-[#181818]">Setup guide</h2>
+                    <p className="text-xs text-[#626262] mt-0.5">
                       Complete these steps to start taking orders on your storefront.
                     </p>
                   </div>
                 </div>
 
-                <div className="divide-y divide-gray-100">
+                <div className="divide-y divide-[#e9e9e9]">
                   <div className="py-3 flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
                       <span
                         className={`material-symbols-rounded shrink-0 text-[20px] ${
-                          products.length > 0 ? 'text-emerald-600' : 'text-gray-400'
+                          products.length > 0 ? 'text-emerald-600' : 'text-neutral-400'
                         }`}
                       >
                         {products.length > 0 ? 'check_circle' : 'radio_button_unchecked'}
                       </span>
                       <div>
-                        <p className="text-sm font-semibold text-gray-900">Add your first product</p>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-sm font-semibold text-neutral-900">Add your first product</p>
+                        <p className="text-xs text-[#626262]">
                           Add physical products, digital products or services, with prices and pictures.
                         </p>
                       </div>
@@ -669,7 +669,7 @@ export default function Dashboard() {
                         setSection('products')
                         setEditingProduct('new')
                       }}
-                      className="tap shrink-0 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 px-3 py-1.5 text-xs font-medium text-gray-800"
+                      className="tap shrink-0 rounded-[4px] border border-neutral-300 bg-white hover:bg-neutral-50 px-3 py-1.5 text-xs font-medium text-neutral-800"
                     >
                       Add product
                     </button>
@@ -679,26 +679,26 @@ export default function Dashboard() {
                     <div className="flex items-center gap-3">
                       <span
                         className={`material-symbols-rounded shrink-0 text-[20px] ${
-                          activeStore?.is_published ? 'text-emerald-600' : 'text-gray-400'
+                          activeStore?.is_published ? 'text-emerald-600' : 'text-neutral-400'
                         }`}
                       >
                         {activeStore?.is_published ? 'check_circle' : 'radio_button_unchecked'}
                       </span>
                       <div>
-                        <p className="text-sm font-semibold text-gray-900">Publish your storefront</p>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-sm font-semibold text-neutral-900">Publish your storefront</p>
+                        <p className="text-xs text-[#626262]">
                           Make {activeStore?.name} visible to customers.
                         </p>
                       </div>
                     </div>
                     {activeStore?.is_published ? (
-                      <span className="shrink-0 text-xs font-medium text-gray-500">Published</span>
+                      <span className="shrink-0 text-xs font-medium text-[#626262]">Published</span>
                     ) : (
                       <button
                         type="button"
                         onClick={() => void setPublished(true)}
                         disabled={savingStore}
-                        className="tap shrink-0 rounded-lg bg-[#16181d] hover:bg-black px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+                        className="tap shrink-0 rounded-[4px] bg-[#181818] hover:bg-[#363636] px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
                       >
                         Publish
                       </button>
@@ -713,21 +713,21 @@ export default function Dashboard() {
           {(section === 'products' || onServices) && activeStore && (
             <div className="max-w-5xl mx-auto space-y-4">
               <div className="flex items-center justify-between">
-                <h1 className="text-xl font-bold text-[#111317]">{onServices ? 'Services' : 'Products'}</h1>
+                <h1 className="text-2xl font-semibold tracking-[-0.03em] text-[#181818]">{onServices ? 'Services' : 'Products'}</h1>
                 <button
                   type="button"
                   onClick={() => setEditingProduct('new')}
-                  className="tap rounded-lg bg-[#16181d] hover:bg-black px-4 py-2 text-xs font-semibold text-white"
+                  className="tap rounded-[4px] bg-[#181818] hover:bg-[#363636] px-4 py-2 text-xs font-semibold text-white"
                 >
                   Add {noun}
                 </button>
               </div>
 
               {filteredProducts.length === 0 ? (
-                <div className="rounded-2xl border border-gray-200 bg-white px-4 py-12 text-center">
-                  <span className="material-symbols-rounded text-[40px] text-gray-400">{onServices ? 'design_services' : 'sell'}</span>
-                  <h2 className="mt-3 text-base font-bold text-gray-900">Add your {noun}s</h2>
-                  <p className="mt-1 text-xs text-gray-500">
+                <div className="rounded-[10px] border border-[#e9e9e9] bg-white px-4 py-12 text-center">
+                  <span className="material-symbols-rounded text-[40px] text-neutral-400">{onServices ? 'design_services' : 'sell'}</span>
+                  <h2 className="mt-3 text-lg font-semibold tracking-[-0.02em] text-neutral-900">Add your {noun}s</h2>
+                  <p className="mt-1 text-xs text-[#626262]">
                     {onServices
                       ? 'Offer something you do, like hair making or repairs. Customers order it, then agree a time with you.'
                       : 'Start by adding a physical or digital product to your storefront.'}
@@ -735,15 +735,15 @@ export default function Dashboard() {
                   <button
                     type="button"
                     onClick={() => setEditingProduct('new')}
-                    className="tap mt-5 rounded-lg bg-[#16181d] hover:bg-black px-4 py-2 text-xs font-semibold text-white"
+                    className="tap mt-5 rounded-[4px] bg-[#181818] hover:bg-[#363636] px-4 py-2 text-xs font-semibold text-white"
                   >
                     Add {noun}
                   </button>
                 </div>
               ) : (
-                <div className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+                <div className="rounded-[10px] border border-[#e9e9e9] bg-white overflow-hidden">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 font-semibold">
+                    <thead className="bg-neutral-50 border-b border-[#e9e9e9] text-[#626262] font-semibold">
                       <tr>
                         <th className="px-3 sm:px-4 py-3">{onServices ? 'Service' : 'Product'}</th>
                         <th className="px-3 sm:px-4 py-3">Status</th>
@@ -751,19 +751,19 @@ export default function Dashboard() {
                         <th className="px-3 sm:px-4 py-3">Price</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100">
+                    <tbody className="divide-y divide-[#e9e9e9]">
                       {filteredProducts.map((item) => (
                         <tr
                           key={item.id}
                           onClick={() => setEditingProduct(item)}
-                          className="hover:bg-gray-50 cursor-pointer transition-colors"
+                          className="hover:bg-neutral-50 cursor-pointer transition-colors"
                         >
-                          <td className="px-3 sm:px-4 py-3 font-semibold text-gray-900 flex items-center gap-3">
-                            <span className="h-9 w-9 rounded-lg border border-gray-200 bg-gray-100 overflow-hidden flex items-center justify-center shrink-0">
+                          <td className="px-3 sm:px-4 py-3 font-semibold text-neutral-900 flex items-center gap-3">
+                            <span className="h-9 w-9 rounded-[4px] border border-[#e9e9e9] bg-neutral-100 overflow-hidden flex items-center justify-center shrink-0">
                               {item.images[0] ? (
                                 <SkeletonImage src={item.images[0].url} alt={item.name} className="h-full w-full" />
                               ) : (
-                                <span className="material-symbols-rounded text-[18px] text-gray-400">
+                                <span className="material-symbols-rounded text-[18px] text-neutral-400">
                                   image
                                 </span>
                               )}
@@ -775,22 +775,22 @@ export default function Dashboard() {
                               className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                                 item.is_active
                                   ? 'bg-[#cdfee1] text-[#0c5132]'
-                                  : 'bg-gray-100 text-gray-600'
+                                  : 'bg-neutral-100 text-neutral-600'
                               }`}
                             >
                               {item.is_active ? 'Active' : 'Draft'}
                             </span>
                             {!item.in_stock && (
-                              <span className="ml-1 inline-flex whitespace-nowrap rounded-full bg-gray-200 px-2.5 py-0.5 text-[11px] font-semibold text-gray-700">
+                              <span className="ml-1 inline-flex whitespace-nowrap rounded-full bg-neutral-200 px-2.5 py-0.5 text-[11px] font-semibold text-neutral-700">
                                 Sold out
                               </span>
                             )}
                           </td>
-                          <td className="hidden px-3 sm:px-4 py-3 capitalize text-gray-600 sm:table-cell">{item.type}</td>
-                          <td className="px-3 sm:px-4 py-3 font-medium text-gray-900">
+                          <td className="hidden px-3 sm:px-4 py-3 capitalize text-neutral-600 sm:table-cell">{item.type}</td>
+                          <td className="px-3 sm:px-4 py-3 font-medium text-neutral-900">
                             {formatMoney(item.price_kobo, item.currency)}
                             {item.currency !== activeStore.currency && (
-                              <p className={`mt-0.5 text-[11px] font-medium ${item.shop_price_kobo == null ? 'text-amber-800' : 'text-gray-500'}`}>
+                              <p className={`mt-0.5 text-[11px] font-medium ${item.shop_price_kobo == null ? 'text-amber-800' : 'text-[#626262]'}`}>
                                 {item.shop_price_kobo == null
                                   ? `Hidden: needs a ${CURRENCY_NAME[activeStore.currency]} price`
                                   : `${formatMoney(item.shop_price_kobo, activeStore.currency)} in your shop`}
@@ -810,8 +810,8 @@ export default function Dashboard() {
           {section === 'orders' && (
             <div className="max-w-5xl mx-auto space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-xl font-bold text-[#111317]">Orders</h1>
-                <div className="inline-flex rounded-lg border border-gray-200 bg-white p-0.5" role="group" aria-label="Show orders">
+                <h1 className="text-2xl font-semibold tracking-[-0.03em] text-[#181818]">Orders</h1>
+                <div className="inline-flex rounded-[4px] border border-[#e9e9e9] bg-white p-0.5" role="group" aria-label="Show orders">
                   {[false, true].map((archived) => (
                     <button
                       key={String(archived)}
@@ -821,8 +821,8 @@ export default function Dashboard() {
                         setShowArchived(archived)
                         setConfirmArchiveId(null)
                       }}
-                      className={`tap rounded-md px-3 py-1 text-xs font-semibold ${
-                        showArchived === archived ? 'bg-[#16181d] text-white' : 'text-gray-600 hover:text-gray-900'
+                      className={`tap rounded-[3px] px-3 py-1 text-xs font-semibold ${
+                        showArchived === archived ? 'bg-[#181818] text-white' : 'text-neutral-600 hover:text-neutral-900'
                       }`}
                     >
                       {archived ? 'Archived' : 'Active'} ({orders.filter((o) => (o.archived_at !== null) === archived).length})
@@ -831,14 +831,14 @@ export default function Dashboard() {
                 </div>
               </div>
               {filteredOrders.length === 0 ? (
-                <div className="rounded-2xl border border-gray-200 bg-white px-4 py-12 text-center">
-                  <span className="material-symbols-rounded text-[40px] text-gray-400">
+                <div className="rounded-[10px] border border-[#e9e9e9] bg-white px-4 py-12 text-center">
+                  <span className="material-symbols-rounded text-[40px] text-neutral-400">
                     shopping_bag
                   </span>
-                  <h2 className="mt-3 text-base font-bold text-gray-900">
+                  <h2 className="mt-3 text-lg font-semibold tracking-[-0.02em] text-neutral-900">
                     {showArchived ? 'No archived orders' : 'Your orders will show here'}
                   </h2>
-                  <p className="mt-1 text-xs text-gray-500">
+                  <p className="mt-1 text-xs text-[#626262]">
                     {showArchived
                       ? 'Orders you archive are kept here and can be restored at any time.'
                       : 'Once customers place orders on your storefront, you can manage them here.'}
@@ -848,7 +848,7 @@ export default function Dashboard() {
                 <>
                 <ul className="space-y-3 md:hidden">
                   {filteredOrders.map((order) => (
-                    <li key={order.id} className="rounded-2xl border border-gray-200 bg-white p-4 text-xs">
+                    <li key={order.id} className="rounded-[10px] border border-[#e9e9e9] bg-white p-4 text-xs">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <button
@@ -858,11 +858,11 @@ export default function Dashboard() {
                             className="tap block text-left"
                           >
                             <span className="block text-sm font-semibold text-[#1665d8]">#{order.reference}</span>
-                            <span className="mt-0.5 block break-words text-gray-600">{order.customer_name}</span>
+                            <span className="mt-0.5 block break-words text-neutral-600">{order.customer_name}</span>
                           </button>
                           {renderPaid(order)}
                         </div>
-                        <p className="shrink-0 text-sm font-semibold text-gray-900">{formatMoney(order.total_kobo, order.currency)}</p>
+                        <p className="shrink-0 text-sm font-semibold text-neutral-900">{formatMoney(order.total_kobo, order.currency)}</p>
                       </div>
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                         {renderStatus(order)}
@@ -871,9 +871,9 @@ export default function Dashboard() {
                     </li>
                   ))}
                 </ul>
-                <div className="hidden rounded-2xl border border-gray-200 bg-white overflow-x-auto md:block">
+                <div className="hidden rounded-[10px] border border-[#e9e9e9] bg-white overflow-x-auto md:block">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 font-semibold">
+                    <thead className="bg-neutral-50 border-b border-[#e9e9e9] text-[#626262] font-semibold">
                       <tr>
                         <th className="px-4 py-3">Order</th>
                         <th className="px-4 py-3">Customer</th>
@@ -884,9 +884,9 @@ export default function Dashboard() {
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100">
+                    <tbody className="divide-y divide-[#e9e9e9]">
                       {filteredOrders.map((order) => (
-                        <tr key={order.id} className="hover:bg-gray-50">
+                        <tr key={order.id} className="hover:bg-neutral-50">
                           <td className="px-4 py-3 font-semibold">
                             <button
                               type="button"
@@ -897,8 +897,8 @@ export default function Dashboard() {
                               #{order.reference}
                             </button>
                           </td>
-                          <td className="px-4 py-3 text-gray-700">{order.customer_name}</td>
-                          <td className="px-4 py-3 font-medium text-gray-900">
+                          <td className="px-4 py-3 text-neutral-700">{order.customer_name}</td>
+                          <td className="px-4 py-3 font-medium text-neutral-900">
                             {formatMoney(order.total_kobo, order.currency)}
                             {renderPaid(order)}
                           </td>
@@ -921,16 +921,16 @@ export default function Dashboard() {
           {/* STOREFRONT */}
           {section === 'storefront' && activeStore && (
             <div className="max-w-2xl mx-auto space-y-4">
-              <h1 className="text-xl font-bold text-[#111317]">Online Store</h1>
+              <h1 className="text-2xl font-semibold tracking-[-0.03em] text-[#181818]">Online Store</h1>
               <section
                 aria-labelledby="store-design"
-                className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+                className="flex flex-col gap-3 rounded-[10px] border border-[#e9e9e9] bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6"
               >
                 <div className="min-w-0">
-                  <h2 id="store-design" className="text-sm font-bold">
+                  <h2 id="store-design" className="text-base font-semibold tracking-[-0.02em]">
                     Store design
                   </h2>
-                  <p className="mt-0.5 text-xs text-gray-500">
+                  <p className="mt-0.5 text-xs text-[#626262]">
                     Template: {TEMPLATES.find((t) => t.id === activeStore.design?.template)?.name ?? 'Classic'}. Pick a
                     template, add sections, and preview your store on desktop and mobile.
                   </p>
@@ -938,14 +938,14 @@ export default function Dashboard() {
                 <button
                   type="button"
                   onClick={() => setDesigning(true)}
-                  className="tap shrink-0 rounded-lg bg-[#16181d] px-4 py-2 text-xs font-semibold text-white hover:bg-black"
+                  className="tap shrink-0 rounded-[4px] bg-[#181818] px-4 py-2 text-xs font-semibold text-white hover:bg-[#363636]"
                 >
                   Customize store
                 </button>
               </section>
-              <div className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 space-y-4">
+              <div className="rounded-[10px] border border-[#e9e9e9] bg-white p-4 sm:p-6 space-y-4">
                 <div>
-                  <p className="text-xs font-semibold text-gray-800">Storefront URL</p>
+                  <p className="text-xs font-semibold text-neutral-800">Storefront URL</p>
                   <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
                     <a
                       href={storefrontUrl}
@@ -959,7 +959,7 @@ export default function Dashboard() {
                       href={storefrontUrl}
                       target="_blank"
                       rel="noopener"
-                      className="tap inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#16181d] hover:bg-black px-3 py-1.5 text-xs font-semibold text-white"
+                      className="tap inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[4px] bg-[#181818] hover:bg-[#363636] px-3 py-1.5 text-xs font-semibold text-white"
                     >
                       Launch store
                       <span className="material-symbols-rounded text-[16px]" aria-hidden="true">
@@ -968,24 +968,24 @@ export default function Dashboard() {
                     </a>
                   </div>
                   {!activeStore.is_published && (
-                    <p className="mt-1 text-xs text-gray-500">Customers can open this once you publish your storefront.</p>
+                    <p className="mt-1 text-xs text-[#626262]">Customers can open this once you publish your storefront.</p>
                   )}
                 </div>
 
-                <div className="flex items-start justify-between gap-3 border-t border-gray-100 pt-4">
+                <div className="flex items-start justify-between gap-3 border-t border-[#e9e9e9] pt-4">
                   <div className="min-w-0 space-y-4">
                     <div>
-                      <p className="text-xs font-semibold text-gray-800">Store name</p>
-                      <p className="mt-1 break-words text-sm text-gray-900">{activeStore.name}</p>
+                      <p className="text-xs font-semibold text-neutral-800">Store name</p>
+                      <p className="mt-1 break-words text-sm text-neutral-900">{activeStore.name}</p>
                     </div>
                     <div>
-                      <p className="text-xs font-semibold text-gray-800">Contact phone number</p>
-                      <p className={`mt-1 text-sm ${savedPhone ? 'text-gray-900' : 'text-gray-500'}`}>
+                      <p className="text-xs font-semibold text-neutral-800">Contact phone number</p>
+                      <p className={`mt-1 text-sm ${savedPhone ? 'text-neutral-900' : 'text-[#626262]'}`}>
                         {savedPhone || 'Not added yet'}
                       </p>
                     </div>
                     <div>
-                      <p className="text-xs font-semibold text-gray-800">Logo</p>
+                      <p className="text-xs font-semibold text-neutral-800">Logo</p>
                       {activeStore.logo_url ? (
                         <img
                           key={activeStore.logo_url}
@@ -994,7 +994,7 @@ export default function Dashboard() {
                           className="mt-1 h-10 max-w-[200px] object-contain object-left text-xs text-red-700"
                         />
                       ) : (
-                        <p className="mt-1 text-sm text-gray-500">Not added yet</p>
+                        <p className="mt-1 text-sm text-[#626262]">Not added yet</p>
                       )}
                     </div>
                   </div>
@@ -1002,7 +1002,7 @@ export default function Dashboard() {
                     type="button"
                     onClick={openDetailsEditor}
                     aria-label="Edit store details"
-                    className="tap shrink-0 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 px-3 py-1.5 text-xs font-semibold text-gray-800"
+                    className="tap shrink-0 rounded-[4px] border border-neutral-300 bg-white hover:bg-neutral-50 px-3 py-1.5 text-xs font-semibold text-neutral-800"
                   >
                     Edit
                   </button>
@@ -1027,19 +1027,19 @@ export default function Dashboard() {
           {/* SETTINGS */}
           {section === 'settings' && (
             <div className="max-w-2xl mx-auto space-y-4">
-              <h1 className="text-xl font-bold text-[#111317]">Settings</h1>
+              <h1 className="text-2xl font-semibold tracking-[-0.03em] text-[#181818]">Settings</h1>
               {plan && <PlanCard plan={plan} payment={activePlanPayment} />}
-              <div className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 space-y-4">
+              <div className="rounded-[10px] border border-[#e9e9e9] bg-white p-4 sm:p-6 space-y-4">
                 <div>
-                  <p className="text-xs font-semibold text-gray-500">Account email</p>
-                  <p className="mt-1 text-sm font-medium text-gray-900">{userEmail || 'Signed in'}</p>
+                  <p className="text-xs font-semibold text-[#626262]">Account email</p>
+                  <p className="mt-1 text-sm font-medium text-neutral-900">{userEmail || 'Signed in'}</p>
                 </div>
-                <div className="pt-2 border-t border-gray-100">
+                <div className="pt-2 border-t border-[#e9e9e9]">
                   <button
                     type="button"
                     onClick={handleLogout}
                     disabled={loggingOut}
-                    className="tap rounded-lg border border-gray-300 bg-white hover:bg-gray-50 px-4 py-2 text-xs font-semibold text-gray-800"
+                    className="tap rounded-[4px] border border-neutral-300 bg-white hover:bg-neutral-50 px-4 py-2 text-xs font-semibold text-neutral-800"
                   >
                     {loggingOut ? 'Logging out…' : 'Log out of Shefly'}
                   </button>
@@ -1055,14 +1055,14 @@ export default function Dashboard() {
               )}
 
               {activeStore && (
-                <section aria-labelledby="danger-zone" className="rounded-2xl border border-red-200 bg-white p-4 sm:p-6">
-                  <h2 id="danger-zone" className="text-sm font-bold text-red-700">
+                <section aria-labelledby="danger-zone" className="rounded-[10px] border border-red-200 bg-white p-4 sm:p-6">
+                  <h2 id="danger-zone" className="text-base font-semibold tracking-[-0.02em] text-red-700">
                     Danger zone
                   </h2>
                   <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-gray-900">Unpublish store</p>
-                      <p className="mt-0.5 break-words text-xs text-gray-500">
+                      <p className="text-sm font-semibold text-neutral-900">Unpublish store</p>
+                      <p className="mt-0.5 break-words text-xs text-[#626262]">
                         {activeStore.is_published
                           ? `Customers won't be able to open ${activeStore.name} or place orders until you publish it again.`
                           : `${activeStore.name} isn't published, so customers can't open it.`}
@@ -1072,7 +1072,7 @@ export default function Dashboard() {
                       type="button"
                       onClick={() => setConfirmUnpublish(true)}
                       disabled={!activeStore.is_published}
-                      className="tap shrink-0 rounded-lg bg-red-600 hover:bg-red-700 px-4 py-2 text-xs font-semibold text-white transition disabled:opacity-50 disabled:hover:bg-red-600"
+                      className="tap shrink-0 self-start sm:self-auto rounded-[4px] bg-red-600 hover:bg-red-700 px-4 py-2 text-xs font-semibold text-white transition disabled:opacity-50 disabled:hover:bg-red-600"
                     >
                       Unpublish store
                     </button>
@@ -1107,7 +1107,7 @@ export default function Dashboard() {
           <Dialog.Content
             aria-describedby={undefined}
             onInteractOutside={ignoreToasts}
-            className="slide-over fixed inset-y-0 right-0 z-50 w-full max-w-xl overflow-y-auto bg-[#f1f2f4] text-[#111317] shadow-2xl focus:outline-none"
+            className="slide-over fixed inset-y-0 right-0 z-50 w-full max-w-xl overflow-y-auto bg-[#f9f9f9] text-[#181818] shadow-2xl focus:outline-none"
           >
             {activeStore && (
               <ProductEditor
@@ -1141,7 +1141,7 @@ export default function Dashboard() {
           <Dialog.Content
             aria-describedby={undefined}
             onInteractOutside={ignoreToasts}
-            className="slide-over fixed inset-y-0 right-0 z-50 w-full max-w-md overflow-y-auto bg-[#f1f2f4] text-[#111317] shadow-2xl focus:outline-none"
+            className="slide-over fixed inset-y-0 right-0 z-50 w-full max-w-md overflow-y-auto bg-[#f9f9f9] text-[#181818] shadow-2xl focus:outline-none"
           >
             {activeStore && viewingOrder && (
               <OrderDetails
@@ -1175,22 +1175,22 @@ export default function Dashboard() {
           <Dialog.Content
             role="alertdialog"
             onInteractOutside={ignoreToasts}
-            className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl bg-white p-5 sm:p-6 text-[#111317] shadow-2xl focus:outline-none"
+            className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[10px] bg-white p-5 sm:p-6 text-[#181818] shadow-2xl focus:outline-none"
           >
-            <Dialog.Title className="break-words text-base font-bold">Unpublish {activeStore?.name}?</Dialog.Title>
-            <Dialog.Description className="mt-2 text-sm text-gray-600">
+            <Dialog.Title className="break-words text-lg font-semibold tracking-[-0.02em]">Unpublish {activeStore?.name}?</Dialog.Title>
+            <Dialog.Description className="mt-2 text-sm text-neutral-600">
               Customers won&apos;t be able to open your storefront or place orders. Your products and orders are kept, and
               you can publish again at any time.
             </Dialog.Description>
             <div className="mt-5 flex justify-end gap-2">
-              <Dialog.Close className="tap rounded-lg border border-gray-300 bg-white hover:bg-gray-50 px-4 py-2 text-xs font-semibold text-gray-800">
+              <Dialog.Close className="tap rounded-[4px] border border-neutral-300 bg-white hover:bg-neutral-50 px-4 py-2 text-xs font-semibold text-neutral-800">
                 Cancel
               </Dialog.Close>
               <button
                 type="button"
                 onClick={() => void setPublished(false)}
                 disabled={savingStore}
-                className="tap rounded-lg bg-red-600 hover:bg-red-700 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                className="tap rounded-[4px] bg-red-600 hover:bg-red-700 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
               >
                 {savingStore ? 'Unpublishing…' : 'Yes, unpublish'}
               </button>
@@ -1206,11 +1206,11 @@ export default function Dashboard() {
           <Dialog.Content
             aria-describedby={undefined}
             onInteractOutside={ignoreToasts}
-            className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl bg-white p-5 sm:p-6 text-[#111317] shadow-2xl focus:outline-none"
+            className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[10px] bg-white p-5 sm:p-6 text-[#181818] shadow-2xl focus:outline-none"
           >
-            <Dialog.Title className="text-base font-bold">Edit store details</Dialog.Title>
+            <Dialog.Title className="text-lg font-semibold tracking-[-0.02em]">Edit store details</Dialog.Title>
             <form onSubmit={handleSaveDetails} className="mt-4">
-              <label htmlFor="store-name-edit" className="block text-xs font-semibold text-gray-800 mb-1.5">
+              <label htmlFor="store-name-edit" className="block text-xs font-semibold text-neutral-800 mb-1.5">
                 Store name
               </label>
               <input
@@ -1220,18 +1220,18 @@ export default function Dashboard() {
                 maxLength={80}
                 value={storeNameInput}
                 onChange={(e) => setStoreNameInput(e.target.value)}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-none"
+                className="w-full rounded-[4px] border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
               />
-              <label htmlFor="store-phone-edit" className="mt-4 block text-xs font-semibold text-gray-800 mb-1.5">
+              <label htmlFor="store-phone-edit" className="mt-4 block text-xs font-semibold text-neutral-800 mb-1.5">
                 Contact phone number
               </label>
               <PhoneInput
                 id="store-phone-edit"
                 value={storePhoneInput}
                 onChange={setStorePhoneInput}
-                className="tap w-full rounded-lg border border-gray-300 px-3 py-2 focus-within:border-gray-900"
+                className="tap w-full rounded-[4px] border border-neutral-300 px-3 py-2 focus-within:border-neutral-900"
               />
-              <label htmlFor="store-logo-edit" className="mt-4 block text-xs font-semibold text-gray-800 mb-1.5">
+              <label htmlFor="store-logo-edit" className="mt-4 block text-xs font-semibold text-neutral-800 mb-1.5">
                 Logo link (optional)
               </label>
               <input
@@ -1242,19 +1242,19 @@ export default function Dashboard() {
                 onChange={(e) => setStoreLogoInput(e.target.value)}
                 placeholder="https://example.com/logo.png"
                 aria-describedby="store-logo-hint"
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-gray-900 focus:outline-none"
+                className="w-full rounded-[4px] border border-neutral-300 px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
               />
-              <p id="store-logo-hint" className="mt-1.5 text-xs text-gray-500">
+              <p id="store-logo-hint" className="mt-1.5 text-xs text-[#626262]">
                 A direct link to an image, starting with https://. Leave it empty for no logo.
               </p>
               <div className="mt-5 flex justify-end gap-2">
-                <Dialog.Close className="tap rounded-lg border border-gray-300 bg-white hover:bg-gray-50 px-4 py-2 text-xs font-semibold text-gray-800">
+                <Dialog.Close className="tap rounded-[4px] border border-neutral-300 bg-white hover:bg-neutral-50 px-4 py-2 text-xs font-semibold text-neutral-800">
                   Cancel
                 </Dialog.Close>
                 <button
                   type="submit"
                   disabled={savingStore}
-                  className="tap rounded-lg bg-[#16181d] hover:bg-black px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                  className="tap rounded-[4px] bg-[#181818] hover:bg-[#363636] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
                 >
                   {savingStore ? 'Saving…' : 'Save'}
                 </button>
@@ -1267,12 +1267,27 @@ export default function Dashboard() {
   )
 }
 
+/** One number on the home page, lifted out of its ruled frame. */
+function StatCard({ glyph, color, label, value }: { glyph: GlyphName; color: string; label: string; value: number }) {
+  return (
+    <div className="border-b border-r border-[#e9e9e9] p-1.5">
+      <div className="flex h-full items-end justify-between gap-4 rounded-[10px] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,24,0.06),0_16px_28px_-14px_rgba(24,24,24,0.16)]">
+        <div>
+          <p className="text-[13px] text-[#626262]">{label}</p>
+          <p className="mt-4 text-[40px] font-medium leading-none tracking-[-0.03em]">{value}</p>
+        </div>
+        <PixelGlyph name={glyph} className={`h-9 w-9 self-start ${color}`} />
+      </div>
+    </div>
+  )
+}
+
 /** How many orders are new, such as "+3". */
 function NewBadge({ count, className = '' }: { count: number; className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={`shrink-0 rounded-full bg-[#2563eb] px-1.5 py-0.5 text-[10px] font-bold leading-none text-white ${className}`}
+      className={`shrink-0 rounded-full bg-[#1665d8] px-1.5 py-0.5 text-[10px] font-bold leading-none text-white ${className}`}
     >
       +{Math.min(count, 99)}
     </span>

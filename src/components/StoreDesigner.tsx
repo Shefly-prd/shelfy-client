@@ -28,13 +28,13 @@ import type { PreviewData, PreviewMessage } from '../pages/DesignPreviewPage'
 import { ConfirmDialog } from './ConfirmDialog'
 import type { Target } from './storefront/edit'
 import { Switch } from './Switch'
-import { PRIMARY_BUTTON } from './ui'
+import { DASHBOARD_BUTTON } from './ui'
 
 const FIELD =
-  'tap w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-gray-900 focus:outline-none'
-const LABEL = 'mb-1.5 block text-xs font-semibold text-gray-800'
+  'tap w-full rounded-[4px] border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none'
+const LABEL = 'mb-1.5 block text-xs font-semibold text-neutral-800'
 const SMALL_BUTTON =
-  'tap inline-flex items-center justify-center gap-1 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-800 transition hover:bg-gray-50 disabled:opacity-50'
+  'tap inline-flex items-center justify-center gap-1 rounded-[4px] border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-800 transition hover:bg-neutral-50 disabled:opacity-50'
 
 type Device = 'desktop' | 'mobile'
 /** What can't be done by clicking on the page itself opens in a side panel. */
@@ -164,20 +164,20 @@ export function StoreDesigner({ store, products, onSaved, onClose }: StoreDesign
         <Dialog.Content
           aria-describedby={undefined}
           onInteractOutside={ignoreToasts}
-          className="fixed inset-0 z-40 flex flex-col bg-[#e4e6ea] text-[#111317] focus:outline-none"
+          className="fixed inset-0 z-40 flex flex-col bg-[#ececec] text-[#181818] focus:outline-none"
         >
-          <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-gray-200 bg-white px-2 sm:px-4">
+          <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[#e9e9e9] bg-white px-2 sm:px-4">
             <div className="flex min-w-0 items-center gap-2 lg:flex-1">
               <button
                 type="button"
                 onClick={requestClose}
                 aria-label="Close the editor"
-                className="tap inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50"
+                className="tap inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[4px] border border-[#e9e9e9] text-neutral-700 hover:bg-neutral-50"
               >
                 <Icon name="close" />
               </button>
-              <Dialog.Title className="sr-only truncate text-sm font-bold lg:not-sr-only">Customize store</Dialog.Title>
-              {dirty && <span className="hidden shrink-0 text-xs text-gray-500 lg:inline">Not saved yet</span>}
+              <Dialog.Title className="sr-only truncate text-base font-semibold tracking-[-0.02em] lg:not-sr-only">Customize store</Dialog.Title>
+              {dirty && <span className="hidden shrink-0 text-xs text-[#626262] lg:inline">Not saved yet</span>}
             </div>
             <Choice
               label="Preview size"
@@ -196,7 +196,7 @@ export function StoreDesigner({ store, products, onSaved, onClose }: StoreDesign
                 type="button"
                 onClick={() => void save()}
                 disabled={saving || uploads > 0 || (!dirty && !!store.design)}
-                className={`${PRIMARY_BUTTON} tap px-4 py-2 text-xs`}
+                className={`${DASHBOARD_BUTTON} tap px-4 py-2 text-xs`}
               >
                 {saving ? 'Saving…' : uploads > 0 ? 'Uploading…' : 'Save'}
               </button>
@@ -348,9 +348,9 @@ function Preview({
     <div ref={boxRef} className="min-h-0 min-w-0 flex-1 overflow-hidden">
       <div
         style={{ width: size.width * scale + 2 }}
-        className={`mx-auto overflow-hidden border border-gray-400 bg-white shadow-lg ${device === 'mobile' ? 'rounded-[28px]' : 'rounded-xl'}`}
+        className={`mx-auto overflow-hidden border border-neutral-400 bg-white shadow-lg ${device === 'mobile' ? 'rounded-[28px]' : 'rounded-[6px]'}`}
       >
-        <div aria-hidden="true" style={{ height: size.bar }} className="flex select-none flex-col bg-[#dee1e6] text-xs text-gray-700">
+        <div aria-hidden="true" style={{ height: size.bar }} className="flex select-none flex-col bg-[#dee1e6] text-xs text-neutral-700">
           {device === 'desktop' && (
             <div className="flex h-9 items-end gap-4 px-3">
               <span className="flex gap-1.5 pb-3">
@@ -359,16 +359,16 @@ function Preview({
                 <span className="h-3 w-3 rounded-full bg-[#28c840]" />
               </span>
               <span className="flex h-7 w-56 max-w-[60%] items-center gap-2 rounded-t-[10px] bg-white px-3">
-                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[#16181d] text-[10px] font-bold text-white">
+                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[#181818] text-[10px] font-bold text-white">
                   {name[0]}
                 </span>
                 <span className="truncate">{name}</span>
               </span>
             </div>
           )}
-          <div className={`flex flex-1 items-center gap-3 border-b border-gray-200 bg-white ${device === 'mobile' ? 'px-5' : 'px-3'}`}>
+          <div className={`flex flex-1 items-center gap-3 border-b border-[#e9e9e9] bg-white ${device === 'mobile' ? 'px-5' : 'px-3'}`}>
             {device === 'desktop' && (
-              <span className="flex gap-2 text-gray-500">
+              <span className="flex gap-2 text-[#626262]">
                 <Icon name="arrow_back" />
                 <Icon name="arrow_forward" />
                 <Icon name="refresh" />
@@ -404,8 +404,8 @@ function PanelButton({ icon, label, active, onClick }: { icon: string; label: st
       aria-label={label}
       aria-expanded={active}
       onClick={onClick}
-      className={`tap inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-semibold ${
-        active ? 'border-[#16181d] bg-gray-100' : 'border-gray-300 bg-white hover:bg-gray-50'
+      className={`tap inline-flex items-center justify-center gap-1.5 rounded-[4px] border px-2.5 py-2 text-xs font-semibold ${
+        active ? 'border-[#181818] bg-neutral-100' : 'border-neutral-300 bg-white hover:bg-neutral-50'
       }`}
     >
       <Icon name={icon} />
@@ -418,15 +418,15 @@ function SidePanel({ title, onClose, children }: { title: string; onClose: () =>
   return (
     <aside
       aria-label={title}
-      className="absolute inset-y-0 right-0 z-10 flex w-full max-w-[340px] flex-col border-l border-gray-200 bg-white shadow-xl lg:static lg:shrink-0 lg:shadow-none"
+      className="absolute inset-y-0 right-0 z-10 flex w-full max-w-[340px] flex-col border-l border-[#e9e9e9] bg-white shadow-xl lg:static lg:shrink-0 lg:shadow-none"
     >
-      <div className="flex shrink-0 items-center justify-between border-b border-gray-200 py-1.5 pl-4 pr-2">
-        <h2 className="text-sm font-bold">{title}</h2>
+      <div className="flex shrink-0 items-center justify-between border-b border-[#e9e9e9] py-1.5 pl-4 pr-2">
+        <h2 className="text-base font-semibold tracking-[-0.02em]">{title}</h2>
         <button
           type="button"
           onClick={onClose}
           aria-label={`Close ${title}`}
-          className="tap inline-flex h-9 w-9 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100"
+          className="tap inline-flex h-9 w-9 items-center justify-center rounded-[4px] text-neutral-600 hover:bg-neutral-100"
         >
           <Icon name="close" />
         </button>
@@ -446,12 +446,12 @@ function SectionTypes({ onChoose }: { onChoose: (type: SectionType) => void }) {
             <button
               type="button"
               onClick={() => onChoose(type)}
-              className="tap flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left hover:bg-gray-100"
+              className="tap flex w-full items-center gap-3 rounded-[4px] px-2 py-2.5 text-left hover:bg-neutral-100"
             >
-              <Icon name={SECTION_INFO[type].icon} className="shrink-0 text-gray-500" />
+              <Icon name={SECTION_INFO[type].icon} className="shrink-0 text-[#626262]" />
               <span>
                 <span className="block text-xs font-semibold">{SECTION_INFO[type].label}</span>
-                <span className="block text-xs text-gray-500">{SECTION_INFO[type].about}</span>
+                <span className="block text-xs text-[#626262]">{SECTION_INFO[type].about}</span>
               </span>
             </button>
           </li>
@@ -479,7 +479,7 @@ function SectionSettings({ section, onChange }: { section: Section; onChange: (v
             placeholder="https://"
             onChange={(button_url) => onChange({ button_url })}
           />
-          <p className="mt-1.5 text-xs text-gray-500">Leave it empty and the button goes to your products.</p>
+          <p className="mt-1.5 text-xs text-[#626262]">Leave it empty and the button goes to your products.</p>
         </div>
       )}
     </>
@@ -497,15 +497,15 @@ function Templates({ current, onChoose }: { current: string; onChoose: (id: stri
               type="button"
               onClick={() => onChoose(template.id)}
               aria-pressed={active}
-              className={`w-full overflow-hidden rounded-xl border-2 bg-white text-left transition ${
-                active ? 'border-[#16181d]' : 'border-gray-200 hover:border-gray-400'
+              className={`w-full overflow-hidden rounded-[6px] border-2 bg-white text-left transition ${
+                active ? 'border-[#181818]' : 'border-[#e9e9e9] hover:border-neutral-400'
               }`}
             >
               <TemplateSketch theme={template.theme} types={template.sections('Shop').map(([type]) => type)} />
               <span className="flex items-center justify-between gap-2 px-3 py-2.5">
                 <span className="min-w-0">
-                  <span className="block text-sm font-bold">{template.name}</span>
-                  <span className="block text-xs text-gray-500">{template.about}</span>
+                  <span className="block text-base font-semibold tracking-[-0.02em]">{template.name}</span>
+                  <span className="block text-xs text-[#626262]">{template.about}</span>
                 </span>
                 {active && <Icon name="check_circle" className="shrink-0 text-emerald-600" />}
               </span>
@@ -562,20 +562,20 @@ function TemplateDialog({
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
         <Dialog.Content
           onInteractOutside={ignoreToasts}
-          className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white p-5 text-[#111317] shadow-2xl focus:outline-none sm:p-6"
+          className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-[10px] bg-white p-5 text-[#181818] shadow-2xl focus:outline-none sm:p-6"
         >
-          <Dialog.Title className="text-base font-bold">Use {name}?</Dialog.Title>
-          <Dialog.Description className="mt-2 text-sm text-gray-600">
+          <Dialog.Title className="text-lg font-semibold tracking-[-0.02em]">Use {name}?</Dialog.Title>
+          <Dialog.Description className="mt-2 text-sm text-neutral-600">
             Keep your sections and just change the look, or replace them with this template&apos;s own.
           </Dialog.Description>
           <div className="mt-5 space-y-2">
-            <button type="button" onClick={() => onChoose(true)} className={`${PRIMARY_BUTTON} tap w-full px-4 py-2 text-xs`}>
+            <button type="button" onClick={() => onChoose(true)} className={`${DASHBOARD_BUTTON} tap w-full px-4 py-2 text-xs`}>
               Keep my sections
             </button>
             <button type="button" onClick={() => onChoose(false)} className={`${SMALL_BUTTON} w-full py-2`}>
               Replace my sections
             </button>
-            <Dialog.Close className="tap w-full py-2 text-xs font-semibold text-gray-600 hover:text-gray-900">Cancel</Dialog.Close>
+            <Dialog.Close className="tap w-full py-2 text-xs font-semibold text-neutral-600 hover:text-neutral-900">Cancel</Dialog.Close>
           </div>
         </Dialog.Content>
       </Dialog.Portal>
@@ -603,8 +603,8 @@ function StyleForm({ theme, onChange }: { theme: Theme; onChange: (theme: Theme)
               aria-pressed={theme.font === id}
               onClick={() => onChange({ ...theme, font: id })}
               style={{ fontFamily: FONTS[id].family }}
-              className={`tap rounded-lg border-2 px-3 py-2.5 text-base font-semibold ${
-                theme.font === id ? 'border-[#16181d]' : 'border-gray-200 hover:border-gray-400'
+              className={`tap rounded-[4px] border-2 px-3 py-2.5 text-base font-semibold ${
+                theme.font === id ? 'border-[#181818]' : 'border-[#e9e9e9] hover:border-neutral-400'
               }`}
             >
               {FONTS[id].label}
@@ -634,11 +634,11 @@ function ColorInput({ label, hint, value, onChange }: { label: string; hint: str
         type="color"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-11 w-14 shrink-0 cursor-pointer rounded-lg border border-gray-300 bg-white p-1"
+        className="h-11 w-14 shrink-0 cursor-pointer rounded-[4px] border border-neutral-300 bg-white p-1"
       />
       <label htmlFor={id} className="min-w-0">
-        <span className="block text-xs font-semibold text-gray-800">{label}</span>
-        <span className="block text-xs text-gray-500">{hint}</span>
+        <span className="block text-xs font-semibold text-neutral-800">{label}</span>
+        <span className="block text-xs text-[#626262]">{hint}</span>
       </label>
     </div>
   )
@@ -657,8 +657,8 @@ function FooterForm({
     <>
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold text-gray-800">WhatsApp link</p>
-          <p className="text-xs text-gray-500">Shown once your footer has text or a link</p>
+          <p className="text-xs font-semibold text-neutral-800">WhatsApp link</p>
+          <p className="text-xs text-[#626262]">Shown once your footer has text or a link</p>
         </div>
         <Switch
           label="Show WhatsApp link"
@@ -667,8 +667,8 @@ function FooterForm({
         />
       </div>
       {footer.links.map((link, index) => (
-        <fieldset key={index} className="space-y-3 rounded-xl border border-gray-200 p-3">
-          <legend className="px-1 text-xs font-semibold text-gray-500">Link {index + 1}</legend>
+        <fieldset key={index} className="space-y-3 rounded-[6px] border border-[#e9e9e9] p-3">
+          <legend className="px-1 text-xs font-semibold text-[#626262]">Link {index + 1}</legend>
           <TextInput label="Name" value={link.label} max={40} placeholder="Instagram" onChange={(label) => setLink(index, { label })} />
           <TextInput label="Address" value={link.url} max={500} placeholder="https://instagram.com/yourshop" onChange={(url) => setLink(index, { url })} />
           <button
@@ -741,15 +741,15 @@ function Choice<T extends string>({
   onChange: (value: T) => void
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex max-w-full rounded-lg border border-gray-300 bg-gray-100 p-0.5">
+    <div role="group" aria-label={label} className="inline-flex max-w-full rounded-[4px] border border-neutral-300 bg-neutral-100 p-0.5">
       {options.map((option) => (
         <button
           key={option.value}
           type="button"
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
-          className={`tap inline-flex items-center justify-center gap-1.5 rounded-[14px] px-3 py-1.5 text-xs font-semibold transition ${
-            value === option.value ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'
+          className={`tap inline-flex items-center justify-center gap-1.5 rounded-[3px] px-3 py-1.5 text-xs font-semibold transition ${
+            value === option.value ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-600 hover:text-neutral-900'
           }`}
         >
           {option.icon && <Icon name={option.icon} />}

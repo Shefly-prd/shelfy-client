@@ -1,9 +1,13 @@
 import { VariantProps } from 'class-variance-authority'
 import { cn } from './utils'
 
-/** The dashboard and storefront's main button; add padding and text size where used. */
+/** The storefront's main button; add padding and text size where used. */
 export const PRIMARY_BUTTON =
   'inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#16181d] hover:bg-black font-semibold text-white transition disabled:opacity-50'
+
+/** The seller dashboard's main button, in the landing page's style. */
+export const DASHBOARD_BUTTON =
+  'inline-flex items-center justify-center gap-1.5 rounded-[4px] bg-[#181818] hover:bg-[#363636] font-semibold text-white transition disabled:opacity-50'
 
 // Button component with bright theme
 export function Button({

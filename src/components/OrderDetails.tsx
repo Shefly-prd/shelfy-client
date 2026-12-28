@@ -2,7 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { ReactNode, useEffect, useState } from 'react'
 import { getOrder, OrderDetail, OrderItem } from '../lib/api'
 import { formatMoney } from '../lib/money'
-import { PRIMARY_BUTTON } from './ui'
+import { DASHBOARD_BUTTON } from './ui'
 
 const LINK = 'tap inline-flex items-center break-all font-medium text-[#1665d8] hover:underline'
 
@@ -25,11 +25,11 @@ export function OrderDetails({ storeId, order, paid }: { storeId: string; order:
 
   return (
     <>
-      <div className="sticky top-0 z-10 flex h-14 items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 sm:px-6">
-        <Dialog.Title className="truncate text-base font-bold">Order #{order.reference}</Dialog.Title>
+      <div className="sticky top-0 z-10 flex h-14 items-center justify-between gap-3 border-b border-[#e9e9e9] bg-white px-4 sm:px-6">
+        <Dialog.Title className="truncate text-lg font-semibold tracking-[-0.02em]">Order #{order.reference}</Dialog.Title>
         <Dialog.Close
           aria-label="Close order"
-          className="tap inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gray-300 bg-white text-gray-700 transition hover:bg-gray-50"
+          className="tap inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] border border-neutral-300 bg-white text-neutral-700 transition hover:bg-neutral-50"
         >
           <span className="material-symbols-rounded text-[18px]" aria-hidden="true">
             close
@@ -66,7 +66,7 @@ export function OrderDetails({ storeId, order, paid }: { storeId: string; order:
                   {order.customer_email}
                 </a>
               ) : (
-                <span className="text-gray-500">Not given</span>
+                <span className="text-[#626262]">Not given</span>
               )}
             </Row>
             {order.delivery_address && (
@@ -81,13 +81,13 @@ export function OrderDetails({ storeId, order, paid }: { storeId: string; order:
 
         <Card title="Items">
           {detail ? (
-            <ul className="divide-y divide-gray-100">
+            <ul className="divide-y divide-[#e9e9e9]">
               {detail.items.map((item) => (
                 <li key={item.id} className="flex items-start justify-between gap-3 py-2 first:pt-0">
                   <span className="min-w-0 break-words">
                     {item.quantity} × {item.name}
                     {item.service_location && (
-                      <span className="block text-xs text-gray-500">
+                      <span className="block text-xs text-[#626262]">
                         {item.service_location === 'shop' ? 'At your address' : 'At the customer’s address'}
                       </span>
                     )}
@@ -98,19 +98,19 @@ export function OrderDetails({ storeId, order, paid }: { storeId: string; order:
             </ul>
           ) : error ? (
             <div role="alert">
-              <p className="text-gray-600">{error}</p>
+              <p className="text-neutral-600">{error}</p>
               <button
                 type="button"
                 onClick={() => setAttempt((n) => n + 1)}
-                className={`${PRIMARY_BUTTON} tap mt-3 px-4 py-2 text-xs`}
+                className={`${DASHBOARD_BUTTON} tap mt-3 px-4 py-2 text-xs`}
               >
                 Try again
               </button>
             </div>
           ) : (
-            <p className="text-gray-500">Loading items…</p>
+            <p className="text-[#626262]">Loading items…</p>
           )}
-          <div className="mt-2 flex items-start justify-between gap-3 border-t border-gray-200 pt-3 font-bold">
+          <div className="mt-2 flex items-start justify-between gap-3 border-t border-[#e9e9e9] pt-3 font-bold">
             <span>Total</span>
             <div className="text-right">
               {formatMoney(order.total_kobo, order.currency)}
@@ -119,7 +119,7 @@ export function OrderDetails({ storeId, order, paid }: { storeId: string; order:
           </div>
         </Card>
 
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-[#626262]">
           Placed {new Date(order.created_at).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' })}
         </p>
       </div>
@@ -129,8 +129,8 @@ export function OrderDetails({ storeId, order, paid }: { storeId: string; order:
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-5">
-      <h3 className="mb-3 text-sm font-bold text-gray-900">{title}</h3>
+    <section className="rounded-[10px] border border-[#e9e9e9] bg-white p-4 sm:p-5">
+      <h3 className="mb-3 text-base font-semibold tracking-[-0.02em] text-neutral-900">{title}</h3>
       {children}
     </section>
   )
@@ -139,8 +139,8 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <dt className="text-xs text-gray-500">{label}</dt>
-      <dd className="mt-0.5 whitespace-pre-line break-words text-gray-900">{children}</dd>
+      <dt className="text-xs text-[#626262]">{label}</dt>
+      <dd className="mt-0.5 whitespace-pre-line break-words text-neutral-900">{children}</dd>
     </div>
   )
 }

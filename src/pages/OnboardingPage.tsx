@@ -42,9 +42,9 @@ export default function OnboardingPage() {
                 type="button"
                 onClick={() => toggleGoal(goal.id)}
                 aria-pressed={isSelected}
-                className={`tap inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs sm:text-sm font-medium transition active:scale-[0.98] ${
+                className={`tap inline-flex items-center gap-1.5 rounded-[4px] px-4 py-2 text-xs sm:text-sm font-medium transition active:scale-[0.98] ${
                   isSelected
-                    ? 'bg-[#111111] text-white shadow-sm'
+                    ? 'bg-[#181818] text-white shadow-sm'
                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200/80'
                 }`}
               >
@@ -59,7 +59,7 @@ export default function OnboardingPage() {
           type="button"
           onClick={handleContinue}
           disabled={selected.length === 0}
-          className="w-full h-11 rounded-full bg-[#111111] hover:bg-black text-white text-sm font-medium transition active:scale-[0.99] disabled:opacity-50"
+          className="w-full h-11 rounded-[4px] bg-[#181818] hover:bg-[#363636] text-white text-sm font-medium transition active:scale-[0.99] disabled:opacity-50"
         >
           Continue
         </button>

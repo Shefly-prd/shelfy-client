@@ -2,11 +2,11 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { FormEvent, useState } from 'react'
 import { connectMoneyMoves, disconnectMoneyMoves, MoneyMovesAccount, StoreSummary } from '../lib/api'
 import { ignoreToasts, toast } from '../lib/toast'
-import { PRIMARY_BUTTON } from '../components/ui'
+import { DASHBOARD_BUTTON } from '../components/ui'
 import { MoneyMovesWebhook } from './MoneyMovesWebhook'
 
 const SECONDARY_BUTTON =
-  'tap inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 transition disabled:opacity-50'
+  'tap inline-flex items-center justify-center rounded-[4px] border border-neutral-300 bg-white hover:bg-neutral-50 text-xs font-semibold text-neutral-800 transition disabled:opacity-50'
 
 /** The Money Moves option's rows: the account's key, then its webhook. */
 export function MoneyMovesKey({ store, onSaved }: { store: StoreSummary; onSaved: (store: StoreSummary) => void }) {
@@ -37,10 +37,10 @@ export function MoneyMovesKey({ store, onSaved }: { store: StoreSummary; onSaved
 
   return (
     <>
-      <div className="flex items-center justify-between gap-3 border-t border-gray-100 px-4 py-3 sm:px-5">
+      <div className="flex items-center justify-between gap-3 border-t border-[#e9e9e9] px-4 py-3 sm:px-5">
         <div className="min-w-0">
-          <p className="text-xs text-gray-500">Money Moves account</p>
-          <p className="mt-0.5 break-words text-sm font-medium text-gray-900">{account ? account.name || 'Connected' : 'Not connected yet'}</p>
+          <p className="text-xs text-[#626262]">Money Moves account</p>
+          <p className="mt-0.5 break-words text-sm font-medium text-neutral-900">{account ? account.name || 'Connected' : 'Not connected yet'}</p>
           {account?.failing && (
             <p className="mt-0.5 text-xs font-medium text-red-700">
               Money Moves refused this key, so customers can’t pay online. Add a new one.
@@ -69,11 +69,11 @@ export function MoneyMovesKey({ store, onSaved }: { store: StoreSummary; onSaved
           <Dialog.Content
             aria-describedby={undefined}
             onInteractOutside={ignoreToasts}
-            className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl bg-white p-5 text-[#111317] shadow-2xl focus:outline-none sm:p-6"
+            className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[10px] bg-white p-5 text-[#181818] shadow-2xl focus:outline-none sm:p-6"
           >
-            <Dialog.Title className="text-base font-bold">{account ? 'Change Money Moves key' : 'Connect Money Moves'}</Dialog.Title>
+            <Dialog.Title className="text-lg font-semibold tracking-[-0.02em]">{account ? 'Change Money Moves key' : 'Connect Money Moves'}</Dialog.Title>
             <form onSubmit={handleSave} className="mt-4">
-              <label htmlFor="moneymoves-key" className="mb-1.5 block text-xs font-semibold text-gray-800">
+              <label htmlFor="moneymoves-key" className="mb-1.5 block text-xs font-semibold text-neutral-800">
                 Secret key
               </label>
               <input
@@ -86,9 +86,9 @@ export function MoneyMovesKey({ store, onSaved }: { store: StoreSummary; onSaved
                 spellCheck={false}
                 placeholder="sk_live_…"
                 aria-describedby="moneymoves-key-help"
-                className="block w-full rounded-lg border border-gray-300 px-3 py-2 font-mono text-sm text-gray-900 placeholder:text-gray-400 focus:border-gray-900 focus:outline-none"
+                className="block w-full rounded-[4px] border border-neutral-300 px-3 py-2 font-mono text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none"
               />
-              <p id="moneymoves-key-help" className="mt-1.5 text-xs text-gray-500">
+              <p id="moneymoves-key-help" className="mt-1.5 text-xs text-[#626262]">
                 Copy it from Money Moves, under Developer portal, API keys. We encrypt it and never show it again.
                 Customers’ money goes straight to your account.
               </p>
@@ -106,7 +106,7 @@ export function MoneyMovesKey({ store, onSaved }: { store: StoreSummary; onSaved
                   </button>
                 )}
                 <Dialog.Close className={`${SECONDARY_BUTTON} px-4 py-2`}>Cancel</Dialog.Close>
-                <button type="submit" disabled={!!busy || !key.trim()} className={`${PRIMARY_BUTTON} tap px-4 py-2 text-xs`}>
+                <button type="submit" disabled={!!busy || !key.trim()} className={`${DASHBOARD_BUTTON} tap px-4 py-2 text-xs`}>
                   {busy === 'save' ? 'Checking…' : 'Save'}
                 </button>
               </div>

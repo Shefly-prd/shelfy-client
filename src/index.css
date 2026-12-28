@@ -31,9 +31,50 @@ body {
   line-height: 1.6;
 }
 
-/* Landing page typeface; the rest of the app stays on Inter */
-.landing {
-  font-family: 'Schibsted Grotesk', var(--font-inter);
+/* Landing and sign-in pages: a ruled grid over a sky that fades in from the page colour */
+.sky,
+.sky-up {
+  --grid-line: rgba(255, 255, 255, 0.55);
+  background-color: #f9f9f9;
+  background-image: linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(#f9f9f9 0%, #dfe6ef 38%, #b9cde4 75%, #a3bfdf 100%);
+  background-size: 88px 88px, 88px 88px, 100% 100%;
+  background-position: center top;
+}
+/* Fades back out at the bottom, into the next section */
+.sky-up {
+  background-image: linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(#f9f9f9 0%, #c3d4e8 28%, #b4cae3 65%, #f9f9f9 100%);
+}
+
+/* Small stars where a section's top rule meets the page's side rules */
+.landing-rule::before,
+.landing-rule::after {
+  content: '';
+  position: absolute;
+  top: -6px;
+  width: 11px;
+  height: 11px;
+  background: linear-gradient(#bdbdbd, #bdbdbd) center / 1px 100% no-repeat,
+    linear-gradient(#bdbdbd, #bdbdbd) center / 100% 1px no-repeat;
+}
+.landing-rule::before {
+  left: -6px;
+}
+.landing-rule::after {
+  right: -6px;
+}
+
+@keyframes preview-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.preview-in {
+  animation: preview-in 0.25s ease-out;
 }
 
 /* Shop pages: the seller's heading font (see themeStyle in lib/design.ts) */
@@ -77,7 +118,8 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .slide-over {
+  .slide-over,
+  .preview-in {
     animation: none;
   }
 

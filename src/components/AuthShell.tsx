@@ -42,20 +42,15 @@ export function AuthShell({
 }: AuthShellProps) {
   return (
     <div
-      className="min-h-dvh flex flex-col justify-between text-white relative overflow-hidden"
-      style={{
-        backgroundColor: '#07111f',
-        backgroundImage:
-          'linear-gradient(135deg, #07111f 0%, #0b2340 52%, #111a3a 100%)',
-      }}
+      className="sky min-h-dvh flex flex-col justify-between text-[#181818] relative overflow-hidden"
     >
       {/* Top bar: brand + region selector */}
       <header className="w-full px-4 pt-4 sm:px-8 sm:pt-6 flex items-center justify-between">
         <Link
           to={landingUrl()}
-          className="text-xl font-bold tracking-tight text-white hover:opacity-90 transition-opacity"
+          className="text-[22px] font-bold tracking-[-0.04em] hover:opacity-80 transition-opacity"
         >
-          Shefly<span className="text-[#2563eb]">.</span>
+          Shefly<span className="text-[#1665d8]">.</span>
         </Link>
 
         <Select
@@ -63,17 +58,17 @@ export function AuthShell({
           value={countryCode}
           options={COUNTRIES}
           onChange={onCountryChange}
-          className="tap rounded-full border border-white/20 bg-white/[0.03] hover:bg-white/[0.08] py-1.5 pl-4 pr-3 text-xs text-zinc-200"
+          className="tap rounded-[4px] border border-[#dcdcdc] bg-white hover:bg-[#f1f1f1] py-1.5 pl-4 pr-3 text-xs text-[#181818]"
         />
       </header>
 
       {/* Center hero + card */}
       <main className="flex-1 flex flex-col items-center justify-center px-4 py-10">
         <div className="text-center mb-6 max-w-md">
-          <h1 className="text-[26px] sm:text-[28px] font-semibold tracking-tight text-white leading-tight">
+          <h1 className="text-[32px] sm:text-[40px] font-semibold tracking-[-0.03em] leading-[1.1]">
             {title}
           </h1>
-          <p className="mt-1.5 text-sm text-zinc-400">{subtitle}</p>
+          <p className="mt-3 text-base tracking-[-0.01em] text-[#4d4d4d]">{subtitle}</p>
         </div>
 
         <div className="relative w-full max-w-[400px]">
@@ -82,7 +77,7 @@ export function AuthShell({
               type="button"
               onClick={onBack}
               aria-label="Go back"
-              className="mb-3 sm:mb-0 sm:absolute sm:-left-14 sm:top-2 tap inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-zinc-200 transition active:scale-95"
+              className="mb-3 sm:mb-0 sm:absolute sm:-left-14 sm:top-2 tap inline-flex h-9 w-9 items-center justify-center rounded-[4px] bg-white hover:bg-[#f1f1f1] text-[#181818] transition active:scale-95"
             >
               <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M19 12H5m0 0 6 6m-6-6 6-6" />
@@ -92,19 +87,19 @@ export function AuthShell({
 
           <section
             aria-label={title}
-            className="w-full bg-white text-gray-900 rounded-[28px] p-5 sm:p-7 shadow-[0_24px_60px_rgba(2,12,30,0.48)]"
+            className="w-full bg-white text-gray-900 rounded-[14px] p-5 sm:p-7 ring-8 ring-white/40 shadow-[0_24px_40px_-16px_rgba(24,24,24,0.3)]"
           >
           {children}
 
           {!hideProviders && (
             <>
-              <div className="my-4 text-center text-xs text-gray-400">or</div>
+              <div className="my-4 text-center text-xs text-gray-500">or</div>
 
               <button
                 type="button"
                 onClick={onGoogle}
                 disabled={loading}
-                className="h-11 w-full rounded-xl border border-gray-200 bg-gray-50/80 hover:bg-gray-100 hover:border-gray-300 flex items-center justify-center gap-2 text-xs font-medium text-gray-700 transition active:scale-[0.98] disabled:opacity-50"
+                className="h-11 w-full rounded-[6px] border border-gray-200 bg-gray-50/80 hover:bg-gray-100 hover:border-gray-300 flex items-center justify-center gap-2 text-xs font-medium text-gray-700 transition active:scale-[0.98] disabled:opacity-50"
               >
                 <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" aria-hidden="true">
                   <path
@@ -136,18 +131,18 @@ export function AuthShell({
 
       {/* Bottom legal footer */}
       <footer className="w-full px-4 pb-6 pt-4 text-center">
-        <div className="text-xs text-zinc-400">
-          <a href={landingUrl('/#how-it-works')} className="inline-block px-3 py-2 hover:text-white transition-colors">
+        <div className="text-xs">
+          <a href={landingUrl('/#faq')} className="inline-block px-3 py-2 hover:underline">
             Need Help?
           </a>
         </div>
-        <p className="mt-2 text-[11px] text-zinc-500">
+        <p className="mt-2 text-xs text-[#333]">
           By continuing, you agree to Shefly&apos;s{' '}
-          <a href={landingUrl('/#features')} className="text-zinc-300 hover:text-white underline underline-offset-2">
+          <a href={landingUrl('/#features')} className="hover:no-underline underline underline-offset-2">
             Terms
           </a>{' '}
           and{' '}
-          <a href={landingUrl('/#features')} className="text-zinc-300 hover:text-white underline underline-offset-2">
+          <a href={landingUrl('/#features')} className="hover:no-underline underline underline-offset-2">
             Privacy Policy
           </a>
           , and to receive account updates from Shefly.
@@ -176,7 +171,7 @@ export function EmailMagicLinkForm({
 }: EmailMagicLinkFormProps) {
   return (
     <form onSubmit={onSubmit}>
-      <div className="min-h-[54px] py-1.5 rounded-xl border border-gray-300 px-3.5 flex flex-col justify-center focus-within:border-gray-900 focus-within:ring-1 focus-within:ring-gray-900 transition">
+      <div className="min-h-[54px] py-1.5 rounded-[6px] border border-gray-300 px-3.5 flex flex-col justify-center focus-within:border-gray-900 focus-within:ring-1 focus-within:ring-gray-900 transition">
         <label htmlFor="auth-email" className="text-[11px] text-gray-500 leading-tight">
           Email address
         </label>
@@ -197,7 +192,7 @@ export function EmailMagicLinkForm({
       <button
         type="submit"
         disabled={loading}
-        className="mt-4 w-full h-11 rounded-full bg-[#111111] hover:bg-black text-white text-sm font-medium transition active:scale-[0.99] disabled:opacity-60"
+        className="mt-4 w-full h-11 rounded-[4px] bg-[#181818] hover:bg-[#363636] text-white text-sm font-medium transition active:scale-[0.99] disabled:opacity-60"
       >
         {loading ? 'Working…' : submitLabel}
       </button>
@@ -232,7 +227,7 @@ export function SubdomainClaimForm({
 }: SubdomainClaimFormProps) {
   return (
     <form onSubmit={onSubmit} className="space-y-3">
-      <div className="min-h-[54px] py-1.5 rounded-xl border border-gray-300 px-3.5 flex flex-col justify-center focus-within:border-gray-900 focus-within:ring-1 focus-within:ring-gray-900 transition">
+      <div className="min-h-[54px] py-1.5 rounded-[6px] border border-gray-300 px-3.5 flex flex-col justify-center focus-within:border-gray-900 focus-within:ring-1 focus-within:ring-gray-900 transition">
         <label htmlFor="store-name" className="text-[11px] text-gray-500 leading-tight">
           Store name
         </label>
@@ -249,7 +244,7 @@ export function SubdomainClaimForm({
       </div>
 
       <div>
-        <div className="min-h-[54px] py-1.5 rounded-xl border border-gray-300 px-3.5 flex items-center gap-2 focus-within:border-gray-900 focus-within:ring-1 focus-within:ring-gray-900 transition">
+        <div className="min-h-[54px] py-1.5 rounded-[6px] border border-gray-300 px-3.5 flex items-center gap-2 focus-within:border-gray-900 focus-within:ring-1 focus-within:ring-gray-900 transition">
           <div className="flex-1 min-w-0 flex flex-col justify-center">
             <label htmlFor="store-subdomain" className="text-[11px] text-gray-500 leading-tight">
               Storefront address
@@ -284,7 +279,7 @@ export function SubdomainClaimForm({
         )}
       </div>
 
-      <div className="min-h-[54px] py-1.5 rounded-xl border border-gray-300 px-3.5 flex flex-col justify-center focus-within:border-gray-900 focus-within:ring-1 focus-within:ring-gray-900 transition">
+      <div className="min-h-[54px] py-1.5 rounded-[6px] border border-gray-300 px-3.5 flex flex-col justify-center focus-within:border-gray-900 focus-within:ring-1 focus-within:ring-gray-900 transition">
         <label htmlFor="store-phone" className="text-[11px] text-gray-500 leading-tight">
           Contact phone number (optional)
         </label>
@@ -294,7 +289,7 @@ export function SubdomainClaimForm({
       <button
         type="submit"
         disabled={loading || availability === 'unavailable' || availability === 'checking'}
-        className="w-full h-11 rounded-full bg-[#111111] hover:bg-black text-white text-sm font-medium transition active:scale-[0.99] disabled:opacity-60"
+        className="w-full h-11 rounded-[4px] bg-[#181818] hover:bg-[#363636] text-white text-sm font-medium transition active:scale-[0.99] disabled:opacity-60"
       >
         {loading ? 'Creating storefront…' : 'Create storefront'}
       </button>

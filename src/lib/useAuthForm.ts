@@ -9,15 +9,19 @@ import {
   signInWithGoogle,
 } from './firebase'
 import { EMPTY_PHONE, PhoneValue, toInternational } from './phone'
+import { slugifyStoreName } from './storeName'
 import { toast } from './toast'
 
-function slugifyStoreName(value: string) {
-  return value
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9-]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 40)
+const NAME_KEY = 'shefly.pendingStoreName'
+
+/**
+ * The shop name typed on the landing page (/signup?name=…). Kept in this browser because an emailed
+ * sign-in link comes back without it.
+ */
+function getPendingStoreName() {
+  const name = new URLSearchParams(window.location.search).get('name')?.trim().slice(0, 80)
+  if (name) window.localStorage.setItem(NAME_KEY, name)
+  return name || window.localStorage.getItem(NAME_KEY) || ''
 }
 
 export function useAuthForm(mode: 'login' | 'signup' | 'claim') {
@@ -33,8 +37,8 @@ export function useAuthForm(mode: 'login' | 'signup' | 'claim') {
   const [awaitingLinkEmailConfirm, setAwaitingLinkEmailConfirm] = useState(false)
 
   // Subdomain onboarding step state
-  const [storeName, setStoreName] = useState('')
-  const [subdomain, setSubdomain] = useState('')
+  const [storeName, setStoreName] = useState(() => (mode === 'signup' ? getPendingStoreName() : ''))
+  const [subdomain, setSubdomain] = useState(() => slugifyStoreName(storeName))
   const [phone, setPhone] = useState<PhoneValue>(EMPTY_PHONE)
   const [availability, setAvailability] = useState<'checking' | 'available' | 'unavailable' | null>(null)
   const [availabilityReason, setAvailabilityReason] = useState('')
@@ -167,6 +171,7 @@ export function useAuthForm(mode: 'login' | 'signup' | 'claim') {
         name: storeName.trim(),
         ...(whatsappNumber ? { whatsapp_number: whatsappNumber } : {}),
       })
+      window.localStorage.removeItem(NAME_KEY)
       if (hasStoresRef.current) navigate('/dashboard', { replace: true, state: { storeId: store.id } })
       else navigate('/onboarding', { replace: true })
     } catch (err) {

@@ -40,24 +40,24 @@ export function PlanCard({
   return (
     <section
       aria-label="Your plan"
-      className={`flex flex-col gap-4 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 ${
+      className={`flex flex-col gap-4 rounded-[10px] border p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 ${
         payment !== 'confirming' && ended
           ? 'border-red-200 bg-red-50'
           : payment !== 'confirming' && urgent
             ? 'border-amber-200 bg-amber-50'
-            : 'border-gray-200 bg-white'
+            : 'border-[#e9e9e9] bg-white'
       }`}
     >
       <div className="min-w-0" aria-live="polite">
-        <h2 className="text-sm font-bold text-[#111317]">{title}</h2>
-        {detail && <p className="mt-0.5 break-words text-xs text-gray-600">{detail}</p>}
+        <h2 className="text-base font-semibold tracking-[-0.02em] text-[#181818]">{title}</h2>
+        {detail && <p className="mt-0.5 break-words text-xs text-neutral-600">{detail}</p>}
       </div>
       {price && payment !== 'confirming' && (
         <button
           type="button"
           onClick={pay}
           disabled={opening}
-          className="tap shrink-0 rounded-lg bg-[#2563eb] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#1d4ed8] disabled:opacity-50"
+          className="tap shrink-0 self-start sm:self-auto rounded-[4px] bg-[#1665d8] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#1254b5] disabled:opacity-50"
         >
           {opening ? 'Opening payment…' : `${onTrial ? 'Upgrade to' : 'Renew'} ${planName} · ${price}`}
         </button>

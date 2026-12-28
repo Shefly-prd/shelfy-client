@@ -24,7 +24,7 @@ interface SelectProps<T extends string> {
 }
 
 const FIELD =
-  'tap w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus-visible:border-gray-900'
+  'tap w-full rounded-[4px] border border-neutral-300 bg-white px-3 py-2 text-sm text-gray-900 focus-visible:border-gray-900'
 
 /** The app's dropdown, used everywhere in place of the browser's own <select>. */
 export function Select<T extends string>({
