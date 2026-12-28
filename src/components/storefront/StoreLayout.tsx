@@ -7,6 +7,7 @@ import { displayStoreName } from '../../lib/storeName'
 import { SKELETON, SkeletonImage } from '../SkeletonImage'
 import { StoreLogo } from '../StoreLogo'
 import { AddItem, EditImage, EditText, RemoveItem, useEditing } from './edit'
+import { canFilter, filterProducts, isFiltering, NO_FILTER, ProductFilter, ProductFilters } from './ProductFilters'
 
 export const CONTAINER = 'mx-auto w-full max-w-6xl px-4 sm:px-6'
 /** The shop's main button, in its own colour; add padding and text size where used. */
@@ -130,6 +131,9 @@ interface SectionsProps {
   homeHref: string
   onAdd: (product: PublicProduct) => void
   onOpenProduct?: () => void
+  /** Kept by the page, so it is still set when the shopper comes back from a product. */
+  filter?: ProductFilter
+  onFilter?: (filter: ProductFilter) => void
 }
 
 export const SECTION_LIST = 'flex flex-col gap-10 pb-10 sm:gap-14 sm:pb-14'
@@ -521,12 +525,16 @@ function Products({
   homeHref,
   onAdd,
   onOpenProduct,
+  filter = NO_FILTER,
+  onFilter = () => {},
 }: SectionsProps & { section: Section; pageTitle: boolean }) {
   const editing = useEditing()
   const Title = pageTitle ? 'h1' : 'h2'
   // Services get a part of their own under the products, or the whole section if they are all the shop sells.
-  const services = products.filter((p) => p.type === 'service')
-  const goods = products.filter((p) => p.type !== 'service')
+  const onlyServices = products.length > 0 && products.every((p) => p.type === 'service')
+  const shown = canFilter(products) ? filterProducts(products, filter) : products
+  const services = shown.filter((p) => p.type === 'service')
+  const goods = shown.filter((p) => p.type !== 'service')
   const grid = { layout: section.layout, store, homeHref, onAdd, onOpenProduct }
   const intro =
     section.text.trim() ||
@@ -537,18 +545,29 @@ function Products({
         ? 'Browse our latest products and pay online.'
         : 'Browse our latest products and place your order on WhatsApp.')
 
-  const servicesPart = services.length > 0 && (
-    <>
-      {goods.length > 0 ? (
-        <h2 id="services" className={`mt-10 scroll-mt-20 sm:mt-14 ${pageTitle ? 'text-xl font-bold' : HEADING}`}>Services</h2>
-      ) : (
-        <Title id="services" className={pageTitle ? 'text-xl font-bold' : HEADING}>Services</Title>
-      )}
-      <p className={`mt-1 max-w-2xl text-xs leading-relaxed sm:text-sm ${MUTED}`}>Order a service, then agree a time with us.</p>
-      <ProductGrid products={services} {...grid} />
-    </>
+  const filters = canFilter(products) && (
+    <ProductFilters products={products} filter={filter} shown={shown.length} onChange={onFilter} />
   )
-  if (servicesPart && goods.length === 0) return <div className={CONTAINER}>{servicesPart}</div>
+  const noMatch = isFiltering(filter) && shown.length === 0 && (
+    <div className="mt-6">
+      <Notice icon="search_off" title="Nothing matches">
+        Try another word, or clear the filters to see everything.
+      </Notice>
+    </div>
+  )
+  const servicesIntro = (
+    <p className={`mt-1 max-w-2xl text-xs leading-relaxed sm:text-sm ${MUTED}`}>Order a service, then agree a time with us.</p>
+  )
+  if (onlyServices) {
+    return (
+      <div className={CONTAINER}>
+        <Title id="services" className={pageTitle ? 'text-xl font-bold' : HEADING}>Services</Title>
+        {servicesIntro}
+        {filters}
+        {noMatch || <ProductGrid products={services} {...grid} />}
+      </div>
+    )
+  }
 
   return (
     <div className={CONTAINER}>
@@ -569,7 +588,9 @@ function Products({
           placeholder={intro}
         />
       </p>
-      {goods.length === 0 ? (
+      {filters}
+      {noMatch}
+      {products.length === 0 ? (
         <div className="mt-6">
           {updatingPrices ? (
             <Notice icon="sell" title="Prices are being updated">
@@ -582,9 +603,20 @@ function Products({
           )}
         </div>
       ) : (
-        <ProductGrid products={goods} {...grid} />
+        goods.length > 0 && <ProductGrid products={goods} {...grid} />
       )}
-      {servicesPart}
+      {services.length > 0 && (
+        <>
+          <h2
+            id="services"
+            className={`scroll-mt-20 ${goods.length > 0 ? 'mt-10 sm:mt-14' : 'mt-6'} ${pageTitle ? 'text-xl font-bold' : HEADING}`}
+          >
+            Services
+          </h2>
+          {servicesIntro}
+          <ProductGrid products={services} {...grid} />
+        </>
+      )}
     </div>
   )
 }

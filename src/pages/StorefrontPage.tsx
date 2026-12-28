@@ -6,6 +6,7 @@ import { QuantityStepper } from '../components/QuantityStepper'
 import { ProductDetail } from '../components/ProductDetail'
 import { Select } from '../components/Select'
 import { SkeletonImage } from '../components/SkeletonImage'
+import { NO_FILTER } from '../components/storefront/ProductFilters'
 import { CONTAINER, Notice, ProductsSkeleton, STORE_BUTTON, StoreFooter, StoreHeader, StoreSections } from '../components/storefront/StoreLayout'
 import { PRIMARY_BUTTON } from '../components/ui'
 import { loadUnpaidOrder, saveUnpaidOrder, UnpaidOrder, UsdcPayment } from '../components/UsdcPayment'
@@ -50,6 +51,7 @@ function Storefront({ subdomain }: { subdomain: string | null }) {
   // Same component for every address on the shop, so the cart survives moving between pages.
   const productSlug = useParams()['*']?.match(/^p\/([^/]+)\/?$/)?.[1]
   const listScroll = useRef(0)
+  const [filter, setFilter] = useState(NO_FILTER)
   // Set when Money Moves has just sent the shopper back.
   const [returned] = useState(() => new URLSearchParams(window.location.search).get('paid_order'))
   const [cartOpen, setCartOpen] = useState(!!returned)
@@ -253,6 +255,8 @@ function Storefront({ subdomain }: { subdomain: string | null }) {
             design={design}
             homeHref={homeHref}
             onAdd={addToCart}
+            filter={filter}
+            onFilter={setFilter}
             onOpenProduct={() => {
               listScroll.current = window.scrollY
             }}

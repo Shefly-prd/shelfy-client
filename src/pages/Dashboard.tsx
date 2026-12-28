@@ -4,6 +4,7 @@ import Avatar from 'boring-avatars'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { GlyphName, PixelGlyph } from '../components/LandingParts'
+import { DashboardSearch, SearchPage } from '../components/DashboardSearch'
 import { DomainSettings } from '../components/DomainSettings'
 import { OrderDetails } from '../components/OrderDetails'
 import { PaymentOptions } from '../components/PaymentOptions'
@@ -32,12 +33,26 @@ import { TEMPLATES } from '../lib/design'
 import { signOutUser } from '../lib/firebase'
 import { CURRENCY_NAME, formatMoney } from '../lib/money'
 import { EMPTY_PHONE, parsePhone, PhoneValue, toInternational } from '../lib/phone'
+import { matchesOrder, matchesProduct } from '../lib/search'
 import { ignoreToasts, toast } from '../lib/toast'
 import { useOrders } from '../lib/useOrders'
 import { PlanCard } from '../pricing/PlanCard'
 import { SidebarPlan } from '../pricing/SidebarPlan'
 import { usePlan } from '../pricing/usePlan'
 import { readPlanReturn, usePlanReturn } from '../pricing/usePlanReturn'
+
+/** Other words for each page, for the search. */
+const PAGE_KEYWORDS: Record<NavSection, string> = {
+  home: 'dashboard setup guide start',
+  orders: 'sales customers archived',
+  products: 'items stock prices',
+  services: 'bookings',
+  storefront: 'shop website link publish design template name logo phone whatsapp details',
+  payments: 'money moves naira usdc wallet currency paid',
+  settings: 'plan subscription billing domain address unpublish',
+}
+
+const SEARCH_KEYS = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
 
 const ORDER_STATUSES = Object.keys(ORDER_TRANSITIONS) as OrderStatus[]
 
@@ -53,6 +68,8 @@ export default function Dashboard() {
   const [section, setSection] = useState<NavSection>('home')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [searching, setSearching] = useState(false)
+  /** Narrows the list on screen, after "Show all" in the search. */
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [loggingOut, setLoggingOut] = useState(false)
@@ -189,6 +206,7 @@ export default function Dashboard() {
     setActiveStoreId(storeId)
     setEditingProduct(null)
     setProducts([])
+    setSearch('')
     setShowArchived(false)
     setConfirmArchiveId(null)
   }
@@ -290,18 +308,11 @@ export default function Dashboard() {
   const serviceCount = products.filter((p) => p.type === 'service').length
 
   const filteredProducts = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    return products.filter((p) => (p.type === 'service') === onServices && p.name.toLowerCase().includes(q))
+    return products.filter((p) => (p.type === 'service') === onServices && matchesProduct(search, p))
   }, [products, search, onServices])
 
   const filteredOrders = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    const inView = orders.filter((o) => (o.archived_at !== null) === showArchived)
-    if (!q) return inView
-    return inView.filter(
-      (o) =>
-        o.reference.toLowerCase().includes(q) || o.customer_name.toLowerCase().includes(q),
-    )
+    return orders.filter((o) => (o.archived_at !== null) === showArchived && matchesOrder(search, o))
   }, [orders, search, showArchived])
 
   const archivingOrder = orders.find((o) => o.id === confirmArchiveId)
@@ -325,11 +336,68 @@ export default function Dashboard() {
     return () => window.removeEventListener('keydown', onKey)
   }, [mobileNavOpen])
 
+  // Ctrl K, or Cmd K on a Mac. Not over another window, which may hold unsaved changes.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'k' || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return
+      event.preventDefault()
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return
+      setMobileNavOpen(false)
+      setSearching(true)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const openSearch = () => {
+    setMobileNavOpen(false)
+    setSearching(true)
+  }
+
   const selectSection = (next: NavSection) => {
     setSection(next)
+    setSearch('')
     setEditingProduct(null)
     setMobileNavOpen(false)
   }
+
+  const searchPages: SearchPage[] = [
+    ...navItems.map((item) => ({ label: item.label, icon: item.icon, keywords: PAGE_KEYWORDS[item.id], open: () => selectSection(item.id) })),
+    {
+      label: 'Customize store',
+      icon: 'palette',
+      keywords: 'design template theme colour color font banner layout',
+      open: () => {
+        selectSection('storefront')
+        setDesigning(true)
+      },
+    },
+    {
+      label: 'Add product',
+      icon: 'add',
+      keywords: 'new create sell',
+      open: () => {
+        selectSection('products')
+        setEditingProduct('new')
+      },
+    },
+  ]
+
+  const showAllFound = (list: 'products' | 'services' | 'orders', query: string) => {
+    selectSection(list)
+    setSearch(query)
+    // Open whichever side of the orders list has something to show.
+    if (list === 'orders') setShowArchived(!orders.some((o) => o.archived_at === null && matchesOrder(query, o)))
+  }
+
+  const searchFilter = search && (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[#626262]">
+      <span className="min-w-0 break-words">Showing results for “{search}”</span>
+      <button type="button" onClick={() => setSearch('')} className="tap font-semibold text-[#1665d8] hover:underline">
+        Clear search
+      </button>
+    </p>
+  )
 
   // Shared by the orders table and the phone layout.
   const renderStatus = (order: OrderItem): ReactNode => (
@@ -439,36 +507,25 @@ export default function Dashboard() {
           </div>
 
           {/* Search */}
-          {sidebarCollapsed ? (
-            <button
-              type="button"
-              onClick={() => setSidebarCollapsed(false)}
-              title="Search"
-              aria-label="Search"
-              className="hidden lg:flex w-full h-8 items-center justify-center rounded-[4px] bg-white border border-[#e2e2e2] text-[#626262] hover:text-[#181818] transition"
-            >
-              <span className="material-symbols-rounded text-[17px]">search</span>
-            </button>
-          ) : null}
-          <div className={`relative ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
-            <span className="material-symbols-rounded absolute left-2.5 top-1/2 -translate-y-1/2 text-[17px] text-[#626262]">
+          <button
+            type="button"
+            onClick={openSearch}
+            title="Search"
+            aria-label="Search products, orders and pages"
+            aria-haspopup="dialog"
+            aria-keyshortcuts="Control+K Meta+K"
+            className={`tap flex w-full items-center gap-2 rounded-[4px] border border-[#e2e2e2] bg-white px-2.5 py-2 text-xs text-[#626262] transition hover:border-neutral-400 hover:text-[#181818] ${
+              sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''
+            }`}
+          >
+            <span className="material-symbols-rounded text-[17px]" aria-hidden="true">
               search
             </span>
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') setMobileNavOpen(false) // on phones the menu covers the results
-              }}
-              aria-label="Search products and orders"
-              placeholder="Search"
-              className="tap w-full rounded-[4px] bg-white border border-[#e2e2e2] pl-8 pr-12 py-2 text-xs placeholder:text-[#626262] focus:outline-none focus:border-[#181818]"
-            />
-            <span className="hidden lg:block absolute right-2 top-1/2 -translate-y-1/2 rounded-[3px] bg-[#ececec] px-1.5 py-0.5 text-[10px] text-[#626262]">
-              Ctrl K
-            </span>
-          </div>
+            <span className={sidebarCollapsed ? 'lg:hidden' : ''}>Search</span>
+            {!sidebarCollapsed && (
+              <span className="ml-auto hidden rounded-[3px] bg-[#ececec] px-1.5 py-0.5 text-[10px] lg:block">{SEARCH_KEYS}</span>
+            )}
+          </button>
 
           {/* Nav items */}
           <nav aria-label="Dashboard" className="space-y-1">
@@ -580,6 +637,17 @@ export default function Dashboard() {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={openSearch}
+              aria-label="Search products, orders and pages"
+              aria-haspopup="dialog"
+              className="tap inline-flex h-9 w-9 items-center justify-center rounded-[4px] border border-[#e9e9e9] text-neutral-700 lg:hidden"
+            >
+              <span className="material-symbols-rounded text-[20px]" aria-hidden="true">
+                search
+              </span>
+            </button>
             {activeStore && !activeStore.is_published && (
               <button
                 type="button"
@@ -723,7 +791,12 @@ export default function Dashboard() {
                 </button>
               </div>
 
-              {filteredProducts.length === 0 ? (
+              {searchFilter}
+              {search && filteredProducts.length === 0 ? (
+                <p className="rounded-[10px] border border-[#e9e9e9] bg-white px-4 py-12 text-center text-sm text-[#626262]">
+                  No {noun}s match this search.
+                </p>
+              ) : filteredProducts.length === 0 ? (
                 <div className="rounded-[10px] border border-[#e9e9e9] bg-white px-4 py-12 text-center">
                   <span className="material-symbols-rounded text-[40px] text-neutral-400">{onServices ? 'design_services' : 'sell'}</span>
                   <h2 className="mt-3 text-lg font-semibold tracking-[-0.02em] text-neutral-900">Add your {noun}s</h2>
@@ -830,7 +903,12 @@ export default function Dashboard() {
                   ))}
                 </div>
               </div>
-              {filteredOrders.length === 0 ? (
+              {searchFilter}
+              {search && filteredOrders.length === 0 ? (
+                <p className="rounded-[10px] border border-[#e9e9e9] bg-white px-4 py-12 text-center text-sm text-[#626262]">
+                  No {showArchived ? 'archived' : 'active'} orders match this search.
+                </p>
+              ) : filteredOrders.length === 0 ? (
                 <div className="rounded-[10px] border border-[#e9e9e9] bg-white px-4 py-12 text-center">
                   <span className="material-symbols-rounded text-[40px] text-neutral-400">
                     shopping_bag
@@ -1094,6 +1172,17 @@ export default function Dashboard() {
           onClose={() => setDesigning(false)}
         />
       )}
+
+      <DashboardSearch
+        open={searching}
+        onOpenChange={setSearching}
+        products={products}
+        orders={orders}
+        pages={searchPages}
+        onProduct={setEditingProduct}
+        onOrder={(order) => setViewingOrderId(order.id)}
+        onShowAll={showAllFound}
+      />
 
       {/* Add / edit product */}
       <Dialog.Root
