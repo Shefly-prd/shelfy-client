@@ -1,5 +1,14 @@
 import type { PlanState } from './usePlan'
 
+function Includes({ option }: { option: PlanState['options'][number] }) {
+  return (
+    <p className="mt-1 text-center text-[11px] text-neutral-600">
+      {option.images} images per product, {option.customDomain ? 'your own domain' : 'no custom domain'}, {option.templates ?? 'all'} templates,{' '}
+      {option.reports ? 'sales reports' : 'no reports'}
+    </p>
+  )
+}
+
 /** The shop's trial or plan in full, with the button to pay for the next stretch. */
 export function PlanCard({
   plan,
@@ -12,7 +21,7 @@ export function PlanCard({
   /** Stay hidden until the time is nearly up. */
   onlyWhenNeeded?: boolean
 }) {
-  const { storeName, onTrial, ended, urgent, daysLeft, endsOn, planName, options, opening, pay, tryOptions, switching, tryPlan } = plan
+  const { storeName, onTrial, ended, urgent, daysLeft, endsOn, planName, options, laterOptions, opening, pay, tryOptions, switching, tryPlan } = plan
   if (onlyWhenNeeded && !urgent && payment === 'none') return null
 
   const title =
@@ -78,12 +87,22 @@ export function PlanCard({
               >
                 {opening === option.id ? 'Opening payment…' : `${option.action} ${option.name} · ${option.price}`}
               </button>
-              {options.length > 1 && (
-                <p className="mt-1 text-center text-[11px] text-neutral-600">
-                  {option.images} images per product, {option.customDomain ? 'your own domain' : 'no custom domain'}, {option.templates ?? 'all'} templates,{' '}
-                  {option.reports ? 'sales reports' : 'no reports'}
-                </p>
-              )}
+              {options.length + laterOptions.length > 1 && <Includes option={option} />}
+            </li>
+          ))}
+          {laterOptions.map((option) => (
+            <li key={option.id}>
+              <button
+                type="button"
+                disabled
+                className="tap w-full cursor-not-allowed rounded-[4px] border border-neutral-300 bg-neutral-100 px-4 py-2 text-xs font-semibold text-neutral-600"
+              >
+                {option.name} · {option.price}
+              </button>
+              <Includes option={option} />
+              <p className="mt-0.5 text-center text-[11px] font-medium text-neutral-800">
+                You can move to {option.name} when {planName} ends{endsOn ? ` on ${endsOn}` : ''}.
+              </p>
             </li>
           ))}
         </ul>

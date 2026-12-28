@@ -49,12 +49,13 @@ export function usePlan(store: StoreSummary | null, onPlanChange: (storeId: stri
   const planId = onTrial ? (current.trial_plan ?? 'pro') : current.id
   const plan = plans.find((p) => p.id === planId)
   // Before the plan ends: renew it or move up. After that, any plan.
-  const options = plans
-    .filter((p) => ended || onTrial || !plan || p.price_kobo >= plan.price_kobo)
+  const canPay = (p: Plan) => ended || onTrial || !plan || p.price_kobo >= plan.price_kobo
+  const all = [...plans]
     .sort((a, b) => a.price_kobo - b.price_kobo)
     .map((p) => ({
       id: p.id,
       name: p.name,
+      canPay: canPay(p),
       price: formatPlanPrice(p),
       customDomain: p.custom_domain !== false,
       images: p.images_per_product ?? 5,
@@ -103,7 +104,9 @@ export function usePlan(store: StoreSummary | null, onPlanChange: (storeId: stri
     reports: plan?.reports ?? planId !== 'starter',
     images: plan?.images_per_product ?? (planId === 'starter' ? 3 : 5),
     /** The plans to pay for now, cheapest first. Empty until prices load. */
-    options,
+    options: all.filter((p) => p.canPay),
+    /** Cheaper plans, which can be paid for once this one ends. */
+    laterOptions: all.filter((p) => !p.canPay),
     opening,
     /** The other plans to try during the free trial. */
     tryOptions: onTrial && !ended && current.trial_plan ? plans.filter((p) => p.id !== planId).map(({ id, name }) => ({ id, name })) : [],
