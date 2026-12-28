@@ -11,7 +11,7 @@ export default function LoginPage() {
       subtitle={
         isSubdomainStep
           ? 'Choose your store address on shefly.store'
-          : 'Sign in or create your storefront account'
+          : 'Sign in, or try free for 14 days'
       }
       countryCode={auth.countryCode}
       onCountryChange={auth.setCountryCode}
@@ -25,6 +25,7 @@ export default function LoginPage() {
           onStoreNameChange={auth.handleStoreNameChange}
           subdomain={auth.subdomain}
           onSubdomainChange={auth.handleSubdomainChange}
+          sharesTrial={auth.hasStores}
           phone={auth.phone}
           onPhoneChange={auth.setPhone}
           availability={auth.availability}

@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { onLandingHost, onSellerHost, sellerUrl } from './lib/site'
 import { Toaster } from './lib/toast'
 import LandingPage from './pages/LandingPage'
+import { LegalPage } from './pages/LegalPage'
 import LoginPage from './pages/LoginPage'
 import Dashboard from './pages/Dashboard'
 import DesignPreviewPage from './pages/DesignPreviewPage'
@@ -28,6 +29,8 @@ export default function SellerApp() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<LandingPage />} />
+          <Route path="/terms" element={<LegalPage page="terms" />} />
+          <Route path="/privacy" element={<LegalPage page="privacy" />} />
           <Route path="*" element={<ToSellerApp />} />
         </Routes>
       </BrowserRouter>
@@ -38,6 +41,8 @@ export default function SellerApp() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={onSellerHost ? <SellerHome /> : <LandingPage />} />
+        <Route path="/terms" element={<LegalPage page="terms" />} />
+        <Route path="/privacy" element={<LegalPage page="privacy" />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/onboarding" element={<OnboardingPage />} />

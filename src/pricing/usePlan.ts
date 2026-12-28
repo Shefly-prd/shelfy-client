@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getPlans, Plan, startPlanCheckout, StoreSummary } from '../lib/api'
+import { getPlans, Plan, startPlanCheckout, StorePlan, StoreSummary, switchTrialPlan } from '../lib/api'
 import { toast } from '../lib/toast'
 
 const DAY_MS = 86_400_000
@@ -8,10 +8,18 @@ const REMIND_DAYS = 5
 /** "₦15,000": plan prices are whole naira, so no ".00". */
 const formatPrice = (kobo: number) => `₦${(kobo / 100).toLocaleString('en-NG')}`
 
+const formatPlanPrice = (plan: Plan) =>
+  `${formatPrice(plan.price_kobo)}${plan.days === 30 ? '/month' : plan.days ? ` for ${plan.days} days` : ''}`
+
+/** For when prices haven't loaded. Keep in step with backend/src/pricing/plans.ts. */
+const STARTER_TEMPLATES = ['classic', 'studio', 'boutique']
+
 /** The shop's trial or plan, and paying for it. Null until the shop has loaded (or the API has no plans yet). */
-export function usePlan(store: StoreSummary | null) {
+export function usePlan(store: StoreSummary | null, onPlanChange: (storeId: string, plan: StorePlan) => void) {
   const [plans, setPlans] = useState<Plan[]>([])
-  const [opening, setOpening] = useState(false)
+  /** The id of the plan whose payment page is opening. */
+  const [opening, setOpening] = useState('')
+  const [switching, setSwitching] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -21,7 +29,7 @@ export function usePlan(store: StoreSummary | null) {
         // The time left still shows; the button appears once prices load.
       })
     // Pressing Back on the payment page can bring this page back as it was left.
-    const reset = () => setOpening(false)
+    const reset = () => setOpening('')
     window.addEventListener('pageshow', reset)
     return () => {
       cancelled = true
@@ -36,23 +44,51 @@ export function usePlan(store: StoreSummary | null) {
     ? Math.max(0, Math.ceil((Date.parse(current.expires_at) - Date.now()) / DAY_MS))
     : null
   const ended = !current.active
-  const plan = plans.find((p) => p.id === current.id) ?? plans[0]
+  const onTrial = current.id === 'trial'
+  // The plan whose limits apply: the paid one, or the one being tried.
+  const planId = onTrial ? (current.trial_plan ?? 'pro') : current.id
+  const plan = plans.find((p) => p.id === planId)
+  // Before the plan ends: renew it or move up. After that, any plan.
+  const options = plans
+    .filter((p) => ended || onTrial || !plan || p.price_kobo >= plan.price_kobo)
+    .sort((a, b) => a.price_kobo - b.price_kobo)
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      price: formatPlanPrice(p),
+      customDomain: p.custom_domain !== false,
+      images: p.images_per_product ?? 5,
+      templates: p.templates?.length ?? null,
+      reports: p.reports ?? p.id !== 'starter',
+      action: p.id === current.id ? 'Renew' : onTrial ? 'Pay for' : plan && p.price_kobo < plan.price_kobo ? 'Choose' : 'Upgrade to',
+    }))
 
-  const pay = async () => {
-    if (!plan) return
-    setOpening(true)
+  const pay = async (planId: string) => {
+    setOpening(planId)
     try {
-      const { checkout_url } = await startPlanCheckout(store.id, plan.id)
+      const { checkout_url } = await startPlanCheckout(store.id, planId)
       window.location.assign(checkout_url)
     } catch (err) {
-      setOpening(false)
+      setOpening('')
       toast.error(err instanceof Error ? err.message : "We couldn't start the payment. Please try again.")
+    }
+  }
+
+  const tryPlan = async (id: string) => {
+    setSwitching(true)
+    try {
+      onPlanChange(store.id, (await switchTrialPlan(store.id, id)).plan)
+      toast.success(`You're now trying ${plans.find((p) => p.id === id)?.name ?? 'the other plan'}.`)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "We couldn't switch your plan. Please try again.")
+    } finally {
+      setSwitching(false)
     }
   }
 
   return {
     storeName: store.name,
-    onTrial: current.id === 'trial',
+    onTrial,
     ended,
     /** Ended, or nearly. */
     urgent: ended || (daysLeft !== null && daysLeft <= REMIND_DAYS),
@@ -60,13 +96,20 @@ export function usePlan(store: StoreSummary | null) {
     endsOn: current.expires_at
       ? new Date(current.expires_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' })
       : null,
-    planName: plan?.name ?? 'Pro',
-    /** Null until prices load: there's nothing to pay for yet. */
-    price: plan
-      ? `${formatPrice(plan.price_kobo)}${plan.days === 30 ? '/month' : plan.days ? ` for ${plan.days} days` : ''}`
-      : null,
+    planName: plan?.name ?? (planId === 'starter' ? 'Starter' : 'Pro'),
+    customDomain: plan ? plan.custom_domain !== false : planId !== 'starter',
+    /** Null = all of them. */
+    templates: plan?.templates !== undefined ? plan.templates : planId === 'starter' ? STARTER_TEMPLATES : null,
+    reports: plan?.reports ?? planId !== 'starter',
+    images: plan?.images_per_product ?? (planId === 'starter' ? 3 : 5),
+    /** The plans to pay for now, cheapest first. Empty until prices load. */
+    options,
     opening,
-    pay: () => void pay(),
+    /** The other plans to try during the free trial. */
+    tryOptions: onTrial && !ended && current.trial_plan ? plans.filter((p) => p.id !== planId).map(({ id, name }) => ({ id, name })) : [],
+    switching,
+    tryPlan: (id: string) => void tryPlan(id),
+    pay: (planId: string) => void pay(planId),
   }
 }
 

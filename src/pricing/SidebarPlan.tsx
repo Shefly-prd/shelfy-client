@@ -1,6 +1,6 @@
 import type { PlanState } from './usePlan'
 
-/** The plan at a glance in the sidebar: time left and Upgrade on the trial, a Pro mark once paid. */
+/** The plan at a glance in the sidebar: time left and a way to pay on the trial, a mark once paid. */
 export function SidebarPlan({
   plan,
   confirming,
@@ -15,9 +15,11 @@ export function SidebarPlan({
   /** Shows the full plan details. */
   onOpen: () => void
 }) {
-  const { onTrial, ended, urgent, daysLeft, endsOn, planName, price, opening, pay } = plan
+  const { onTrial, ended, urgent, daysLeft, endsOn, planName, options, opening, pay } = plan
+  // One plan to pay for: go straight there. More: the seller picks on the settings page.
+  const only = options.length === 1 ? options[0] : null
   const paid = !onTrial && !ended
-  const title = ended ? (onTrial ? 'Trial ended' : `${planName} ended`) : onTrial ? 'Free trial' : `${planName} plan`
+  const title = ended ? (onTrial ? 'Trial ended' : `${planName} ended`) : onTrial ? `${planName} free trial` : `${planName} plan`
   const detail = confirming ? 'Confirming your payment…' : ended ? 'Your shop is closed to customers' : paid ? (endsOn ? `Until ${endsOn}` : null) : daysLeft
   const icon = ended ? 'error' : paid ? 'verified' : 'hourglass_top'
   const iconColor = ended ? 'text-red-600' : paid ? 'text-[#1665d8]' : urgent ? 'text-amber-600' : 'text-[#626262]'
@@ -46,15 +48,17 @@ export function SidebarPlan({
             )}
           </span>
         </button>
-        {price && !confirming && (onTrial || urgent) && (
+        {options.length > 0 && !confirming && (onTrial || urgent) && (
           <button
             type="button"
-            onClick={pay}
-            disabled={opening}
+            onClick={() => (only ? pay(only.id) : onOpen())}
+            disabled={!!opening}
             className="tap w-full rounded-[4px] bg-[#1665d8] px-2.5 py-2 text-xs font-semibold text-white transition hover:bg-[#1254b5] disabled:opacity-50"
           >
-            {opening ? 'Opening payment…' : `${onTrial ? 'Upgrade to' : 'Renew'} ${planName}`}
-            {!opening && <span className="block text-[11px] font-medium text-white/80">{price}</span>}
+            {opening ? 'Opening payment…' : only ? `${only.action} ${only.name}` : 'Choose a plan'}
+            {!opening && (
+              <span className="block text-[11px] font-medium text-white/80">{only ? only.price : `From ${options[0].price}`}</span>
+            )}
           </button>
         )}
       </div>

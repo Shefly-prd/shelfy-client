@@ -22,7 +22,6 @@ import { Switch } from './Switch'
 
 // The API enforces both (backend/src/config.ts).
 const MAX_DESCRIPTION = 5000
-const MAX_IMAGES = 5
 
 // Services have a page and form of their own, so there is nothing to choose there.
 const TYPE_OPTIONS = [
@@ -48,6 +47,8 @@ interface ProductEditorProps {
   /** What the form starts as when adding. */
   newType: ProductType
   isFirstProduct: boolean
+  /** Set by the shop's plan. */
+  maxImages: number
   onClose: () => void
   onSaved: (product: ProductItem, created: boolean) => void
   onDeleted: (productId: string) => void
@@ -59,6 +60,7 @@ export function ProductEditor({
   product,
   newType,
   isFirstProduct,
+  maxImages,
   onClose,
   onSaved,
   onDeleted,
@@ -89,7 +91,7 @@ export function ProductEditor({
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
 
-  const imagesFull = images.length + pendingFiles.length >= MAX_IMAGES
+  const imagesFull = images.length + pendingFiles.length >= maxImages
 
   const handleFileSelect = async (files: FileList | null) => {
     if (!files || files.length === 0) return
@@ -385,8 +387,8 @@ export function ProductEditor({
             </div>
             <p className="mt-2 text-xs text-[#626262]">
               {imagesFull
-                ? `This ${noun} has the maximum of ${MAX_IMAGES} images.`
-                : `Up to ${MAX_IMAGES} images per ${noun}.`}
+                ? `Your plan allows up to ${maxImages} images per ${noun}.`
+                : `Up to ${maxImages} images per ${noun}.`}
             </p>
           </div>
         </div>

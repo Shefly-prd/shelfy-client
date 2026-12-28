@@ -13,3 +13,10 @@ export const onSellerHost = host === 'account.shefly.store' || host === 'dash.sh
 export const sellerUrl = (path: string) => (onLandingHost ? `${ACCOUNT_URL}${path}` : path)
 /** A link to the landing page, e.g. landingUrl('/#features'). */
 export const landingUrl = (path = '/') => (onSellerHost ? `${LANDING_URL}${path}` : path)
+
+/** Date of the Terms and Privacy Policy, saved when a seller accepts them. Change it whenever their text changes. */
+export const TERMS_VERSION = '2026-12-28'
+
+/** Where "Need help?" goes. */
+export const SUPPORT_HANDLE = '@AkpanSunday193'
+export const SUPPORT_URL = 'https://x.com/AkpanSunday193'

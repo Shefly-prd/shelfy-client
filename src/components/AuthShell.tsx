@@ -1,7 +1,7 @@
 import { FormEvent, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { PhoneValue } from '../lib/phone'
-import { landingUrl } from '../lib/site'
+import { landingUrl, SUPPORT_URL } from '../lib/site'
 import { PhoneInput } from './PhoneInput'
 import { Select } from './Select'
 
@@ -132,17 +132,17 @@ export function AuthShell({
       {/* Bottom legal footer */}
       <footer className="w-full px-4 pb-6 pt-4 text-center">
         <div className="text-xs">
-          <a href={landingUrl('/#faq')} className="inline-block px-3 py-2 hover:underline">
+          <a href={SUPPORT_URL} target="_blank" rel="noreferrer" className="inline-block px-3 py-2 hover:underline">
             Need Help?
           </a>
         </div>
         <p className="mt-2 text-xs text-[#333]">
           By continuing, you agree to Shefly&apos;s{' '}
-          <a href={landingUrl('/#features')} className="hover:no-underline underline underline-offset-2">
+          <a href={landingUrl('/terms')} className="hover:no-underline underline underline-offset-2">
             Terms
           </a>{' '}
           and{' '}
-          <a href={landingUrl('/#features')} className="hover:no-underline underline underline-offset-2">
+          <a href={landingUrl('/privacy')} className="hover:no-underline underline underline-offset-2">
             Privacy Policy
           </a>
           , and to receive account updates from Shefly.
@@ -205,6 +205,8 @@ interface SubdomainClaimFormProps {
   onStoreNameChange: (value: string) => void
   subdomain: string
   onSubdomainChange: (value: string) => void
+  /** Not the seller's first shop, so its trial is already running. */
+  sharesTrial: boolean
   phone: PhoneValue
   onPhoneChange: (value: PhoneValue) => void
   availability: 'checking' | 'available' | 'unavailable' | null
@@ -218,6 +220,7 @@ export function SubdomainClaimForm({
   onStoreNameChange,
   subdomain,
   onSubdomainChange,
+  sharesTrial,
   phone,
   onPhoneChange,
   availability,
@@ -285,6 +288,30 @@ export function SubdomainClaimForm({
         </label>
         <PhoneInput id="store-phone" value={phone} onChange={onPhoneChange} />
       </div>
+
+      <p className="text-center text-xs text-gray-600">
+        {sharesTrial ? (
+          'This shop shares the 14-day free trial that started with your first shop.'
+        ) : (
+          <>
+            <span className="font-semibold text-gray-900">Try free for 14 days.</span> No card needed.
+          </>
+        )}
+      </p>
+
+      <label className="tap flex cursor-pointer items-center gap-2.5 text-xs text-gray-700">
+        <input type="checkbox" name="accept-terms" required className="h-4 w-4 shrink-0 accent-[#181818]" />
+        <span>
+          I accept the{' '}
+          <a href={landingUrl('/terms')} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+            Terms and Conditions
+          </a>{' '}
+          and{' '}
+          <a href={landingUrl('/privacy')} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+            Privacy Policy
+          </a>
+        </span>
+      </label>
 
       <button
         type="submit"

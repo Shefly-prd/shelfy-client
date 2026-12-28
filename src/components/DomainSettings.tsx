@@ -17,12 +17,14 @@ const errorText = (err: unknown, fallback: string) => (err instanceof Error ? er
 
 interface DomainSettingsProps {
   storeId: string
+  /** False when the shop's plan doesn't include a custom domain. */
+  allowed: boolean
   /** The address to show for the shop, or null when no domain is active. */
   onActiveUrl: (url: string | null) => void
 }
 
 /** Connect the seller's own domain. Render with key={store.id}. */
-export function DomainSettings({ storeId, onActiveUrl }: DomainSettingsProps) {
+export function DomainSettings({ storeId, allowed, onActiveUrl }: DomainSettingsProps) {
   const [domains, setDomains] = useState<StoreDomain[] | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -102,6 +104,13 @@ export function DomainSettings({ storeId, onActiveUrl }: DomainSettingsProps) {
         Use a domain you already own, such as www.mybrand.com. Your Shefly address keeps working too.
       </p>
 
+      {!allowed && (
+        <p className="mt-3 rounded-[4px] bg-neutral-50 p-3 text-xs text-neutral-800">
+          Custom domains are on the Pro plan.{' '}
+          {domains?.length ? 'Until you upgrade, your domain sends customers to your Shefly address.' : 'Upgrade above to add yours.'}
+        </p>
+      )}
+
       {loadFailed && (
         <p role="alert" className="mt-4 text-xs text-neutral-600">
           We couldn&apos;t load your domains.{' '}
@@ -120,7 +129,7 @@ export function DomainSettings({ storeId, onActiveUrl }: DomainSettingsProps) {
         </ul>
       )}
 
-      {domains && domains.length < MAX_DOMAINS && (
+      {allowed && domains && domains.length < MAX_DOMAINS && (
         <form onSubmit={handleAdd} className="mt-4">
           <label htmlFor="domain-input" className="text-xs font-semibold text-neutral-800">
             {domains.length === 0 ? 'Your domain' : 'Add another domain'}

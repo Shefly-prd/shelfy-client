@@ -73,6 +73,10 @@ export const createStore = async (input: {
   name: string
   whatsapp_number?: string
   description?: string
+  /** The plan to try for free. */
+  plan?: string
+  /** Version of the terms the seller ticked. */
+  accepted_terms?: string
 }) => {
   return apiFetch('/stores', {
     method: 'POST',
@@ -94,7 +98,15 @@ export interface StoreSummary {
   design?: StoreDesign | null
   payments: { network: StellarNetwork; stellar_address: string | null; moneymoves?: MoneyMovesAccount | null }
   /** 'trial' or a plan's id. Not active = the time has run out and the shop is closed. Missing until the API has been updated. */
-  plan?: { id: string; expires_at: string | null; active: boolean }
+  plan?: StorePlan
+}
+
+export interface StorePlan {
+  id: string
+  /** The plan being tried while `id` is 'trial'. Missing until the API has been updated. */
+  trial_plan?: string | null
+  expires_at: string | null
+  active: boolean
 }
 
 /** The seller's own Money Moves account. `failing` = Money Moves refuses the saved key. */
@@ -257,10 +269,24 @@ export interface Plan {
   price_kobo: number
   /** How long one payment lasts. Null = it doesn't expire. */
   days: number | null
+  /** Missing until the API has been updated. */
+  custom_domain?: boolean
+  images_per_product?: number
+  reports?: boolean
+  /** Ids of the store designs it includes. Null = all of them. */
+  templates?: string[] | null
 }
 
 export const getPlans = async () => {
   return apiFetch('/plans') as Promise<{ plans: Plan[] }>;
+};
+
+/** Tries another plan for the rest of the free trial. */
+export const switchTrialPlan = async (storeId: string, plan: string) => {
+  return apiFetch(`/stores/${storeId}/plan/trial`, {
+    method: 'POST',
+    body: JSON.stringify({ plan }),
+  }) as Promise<{ plan: StorePlan }>;
 };
 
 /** Starts paying for a plan; send the seller to `checkout_url`. */
@@ -273,6 +299,33 @@ export const startPlanCheckout = async (storeId: string, plan: string) => {
 
 export const getPlanOrder = async (storeId: string, orderId: string) => {
   return apiFetch(`/stores/${storeId}/plan/orders/${encodeURIComponent(orderId)}`) as Promise<{ paid: boolean }>;
+};
+
+export interface ShopReports {
+  /** The last 12 months, oldest first. */
+  months: { month: string; orders: number; sold: number; sales: { currency: Currency; total_kobo: number }[] }[]
+  /** The month `best_sellers` is for. */
+  month: string
+  best_sellers: { name: string; currency: Currency; quantity: number; total_kobo: number }[]
+}
+
+/** `month` as YYYY-MM; empty = this month. */
+export const getReports = async (storeId: string, month: string) => {
+  return apiFetch(`/stores/${storeId}/reports${month ? `?month=${month}` : ''}`) as Promise<ShopReports>;
+};
+
+export interface ShopAnalytics {
+  views: number
+  clicks: number
+  daily: { day: string; views: number; clicks: number }[]
+  /** Views by country code; 'XX' = unknown. */
+  countries: { name: string; count: number }[]
+  devices: { name: string; count: number }[]
+  clicked: { name: string; count: number }[]
+}
+
+export const getAnalytics = async (storeId: string, days: string) => {
+  return apiFetch(`/stores/${storeId}/analytics?days=${days}`) as Promise<ShopAnalytics>;
 };
 
 export interface StoreDomain {
@@ -486,6 +539,8 @@ export interface PublicStore {
   logo_url: string | null
   whatsapp_number?: string
   design?: StoreDesign | null
+  /** False = hide "Powered by Shefly". */
+  branding?: boolean
   currency: Currency
   /** Set when the shop is paid in USDC at checkout. */
   payment_network: StellarNetwork | null
@@ -541,6 +596,15 @@ export const getPublicStorefront = async (subdomain: string | null) => {
     }
     await new Promise((resolve) => setTimeout(resolve, attempt * 800));
   }
+};
+
+/** Counts a page view or a click for the seller's analytics. Never gets in the shopper's way. */
+export const trackShopEvent = (
+  subdomain: string | null,
+  event: { event: 'view' } | { event: 'click'; target: 'product' | 'cart' | 'whatsapp' },
+) => {
+  // keepalive: still sent when the click leaves the page.
+  storefrontFetch(subdomain, '/events', { method: 'POST', body: JSON.stringify(event), keepalive: true }).catch(() => {});
 };
 
 export const placeStorefrontOrder = async (

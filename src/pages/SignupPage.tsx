@@ -11,7 +11,7 @@ export default function SignupPage() {
       subtitle={
         isSubdomainStep
           ? 'Choose your store address on shefly.store'
-          : 'Sign in or create your storefront account'
+          : 'Try free for 14 days. No card needed.'
       }
       countryCode={auth.countryCode}
       onCountryChange={auth.setCountryCode}
@@ -25,6 +25,7 @@ export default function SignupPage() {
           onStoreNameChange={auth.handleStoreNameChange}
           subdomain={auth.subdomain}
           onSubdomainChange={auth.handleSubdomainChange}
+          sharesTrial={auth.hasStores}
           phone={auth.phone}
           onPhoneChange={auth.setPhone}
           availability={auth.availability}

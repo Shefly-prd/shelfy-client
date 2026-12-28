@@ -43,12 +43,14 @@ type Panel = { kind: 'templates' } | { kind: 'style' } | { kind: 'add'; index: n
 interface StoreDesignerProps {
   store: StoreSummary
   products: ProductItem[]
+  /** Ids of the templates in the shop's plan. Null = all of them. */
+  templates: string[] | null
   onSaved: (store: StoreSummary) => void
   onClose: () => void
 }
 
 /** Full-screen store editor: the seller edits on the shop page itself. Shoppers see nothing until Save. */
-export function StoreDesigner({ store, products, onSaved, onClose }: StoreDesignerProps) {
+export function StoreDesigner({ store, products, templates, onSaved, onClose }: StoreDesignerProps) {
   const saved = useMemo(() => store.design || buildTemplate('classic', store.name), [store])
   const [design, setDesign] = useState<StoreDesign>(saved)
   // First-timers start by picking a template.
@@ -71,6 +73,7 @@ export function StoreDesigner({ store, products, onSaved, onClose }: StoreDesign
   const preview = useMemo<PreviewData>(
     () => ({
       store: {
+        branding: (store.plan?.id ?? 'trial') === 'trial', // same rule as the API
         subdomain: store.subdomain,
         name: store.name,
         description: store.description,
@@ -216,7 +219,12 @@ export function StoreDesigner({ store, products, onSaved, onClose }: StoreDesign
 
             {panel?.kind === 'templates' && (
               <SidePanel title="Templates" onClose={() => setPanel(null)}>
-                <Templates current={design.template} onChoose={chooseTemplate} />
+                <Templates
+                  current={design.template}
+                  // The shop's own template stays available, whatever the plan.
+                  allowed={(id) => !templates || templates.includes(id) || id === store.design?.template}
+                  onChoose={chooseTemplate}
+                />
               </SidePanel>
             )}
             {panel?.kind === 'style' && (
@@ -486,27 +494,32 @@ function SectionSettings({ section, onChange }: { section: Section; onChange: (v
   )
 }
 
-function Templates({ current, onChoose }: { current: string; onChoose: (id: string) => void }) {
+function Templates({ current, allowed, onChoose }: { current: string; allowed: (id: string) => boolean; onChoose: (id: string) => void }) {
   return (
     <ul className="space-y-3">
       {TEMPLATES.map((template) => {
         const active = template.id === current
+        const locked = !allowed(template.id)
         return (
           <li key={template.id}>
             <button
               type="button"
               onClick={() => onChoose(template.id)}
+              disabled={locked}
               aria-pressed={active}
               className={`w-full overflow-hidden rounded-[6px] border-2 bg-white text-left transition ${
-                active ? 'border-[#181818]' : 'border-[#e9e9e9] hover:border-neutral-400'
+                active ? 'border-[#181818]' : locked ? 'cursor-not-allowed border-[#e9e9e9]' : 'border-[#e9e9e9] hover:border-neutral-400'
               }`}
             >
-              <TemplateSketch design={buildTemplate(template.id, 'Shop')} />
+              <span className={locked ? 'block opacity-50' : 'block'}>
+                <TemplateSketch design={buildTemplate(template.id, 'Shop')} />
+              </span>
               <span className="flex items-center justify-between gap-2 px-3 py-2.5">
                 <span className="min-w-0">
                   <span className="block text-base font-semibold tracking-[-0.02em]">{template.name}</span>
                   <span className="block text-xs text-[#626262]">{template.about}</span>
                 </span>
+                {locked && <span className="shrink-0 rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-semibold text-neutral-700">Pro plan</span>}
                 {active && <Icon name="check_circle" className="shrink-0 text-emerald-600" />}
               </span>
             </button>

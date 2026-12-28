@@ -1,7 +1,8 @@
-import { FormEvent, ReactNode, useEffect, useMemo, useState } from 'react'
+import { FormEvent, Fragment, ReactNode, useEffect, useMemo, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import Avatar from 'boring-avatars'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { AnalyticsPage } from '../analytics/AnalyticsPage'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { GlyphName, PixelGlyph } from '../components/LandingParts'
 import { DashboardSearch, SearchPage } from '../components/DashboardSearch'
@@ -42,6 +43,7 @@ import { PlanCard } from '../pricing/PlanCard'
 import { SidebarPlan } from '../pricing/SidebarPlan'
 import { usePlan } from '../pricing/usePlan'
 import { readPlanReturn, usePlanReturn } from '../pricing/usePlanReturn'
+import { ReportsPage } from '../reports/ReportsPage'
 
 /** Other words for each page, for the search. */
 const PAGE_KEYWORDS: Record<NavSection, string> = {
@@ -49,6 +51,8 @@ const PAGE_KEYWORDS: Record<NavSection, string> = {
   orders: 'sales customers archived',
   products: 'items stock prices',
   services: 'bookings',
+  reports: 'sales revenue monthly best sellers money',
+  analytics: 'views clicks visitors traffic country device',
   storefront: 'shop website link publish design template name logo phone whatsapp details',
   payments: 'money moves naira usdc wallet currency paid',
   settings: 'plan subscription billing domain address unpublish',
@@ -58,7 +62,15 @@ const SEARCH_KEYS = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl
 
 const ORDER_STATUSES = Object.keys(ORDER_TRANSITIONS) as OrderStatus[]
 
-type NavSection = 'home' | 'orders' | 'products' | 'services' | 'storefront' | 'payments' | 'settings'
+type NavGroup = 'products' | 'insights'
+
+/** Sidebar items that only open and close a list of pages. */
+const NAV_GROUPS: Record<NavGroup, { label: string; icon: string }> = {
+  products: { label: 'Products', icon: 'sell' },
+  insights: { label: 'Insights', icon: 'monitoring' },
+}
+
+type NavSection = 'home' | 'orders' | 'products' | 'services' | 'reports' | 'analytics' | 'storefront' | 'payments' | 'settings'
 
 export default function Dashboard() {
   const navigate = useNavigate()
@@ -70,6 +82,7 @@ export default function Dashboard() {
   const [section, setSection] = useState<NavSection>('home')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [openGroups, setOpenGroups] = useState<NavGroup[]>([])
   const [searching, setSearching] = useState(false)
   /** Narrows the list on screen, after "Show all" in the search. */
   const [search, setSearch] = useState('')
@@ -130,7 +143,9 @@ export default function Dashboard() {
     void load()
   }, [navigate, requestedStoreId, attempt])
 
-  const plan = usePlan(activeStore)
+  const plan = usePlan(activeStore, (storeId, next) =>
+    setStores((prev) => prev.map((s) => (s.id === storeId ? { ...s, plan: next } : s))),
+  )
   const planPayment = usePlanReturn(planReturn, () => {
     toast.success('Payment received. Thank you!')
     navigate('/dashboard', { replace: true })
@@ -204,7 +219,7 @@ export default function Dashboard() {
 
   // Both come from the live API's data, never from where this page happens to be running.
   const storefrontUrl =
-    (customDomain && customDomain.storeId === activeStore?.id && customDomain.url) || activeStore?.url || ''
+    (plan?.customDomain !== false && customDomain && customDomain.storeId === activeStore?.id && customDomain.url) || activeStore?.url || ''
 
   const switchStore = (storeId: string) => {
     setActiveStoreId(storeId)
@@ -322,15 +337,26 @@ export default function Dashboard() {
   const archivingOrder = orders.find((o) => o.id === confirmArchiveId)
   const viewingOrder = orders.find((o) => o.id === viewingOrderId)
 
-  const navItems: { id: NavSection; label: string; icon: string; sub?: boolean }[] = [
+  const navItems: { id: NavSection; label: string; icon: string; group?: NavGroup; navLabel?: string }[] = [
     { id: 'home', label: 'Home', icon: 'home' },
     { id: 'orders', label: 'Orders', icon: 'shopping_bag' },
-    { id: 'products', label: 'Products', icon: 'sell' },
-    { id: 'services', label: 'Services', icon: 'design_services', sub: true },
+    { id: 'products', label: 'Products', icon: 'inventory_2', group: 'products', navLabel: 'All products' },
+    { id: 'services', label: 'Services', icon: 'design_services', group: 'products' },
+    { id: 'reports', label: 'Reports', icon: 'bar_chart', group: 'insights' },
+    { id: 'analytics', label: 'Analytics', icon: 'ads_click', group: 'insights' },
     { id: 'storefront', label: 'Online Store', icon: 'storefront' },
     { id: 'payments', label: 'Payment options', icon: 'payments' },
     { id: 'settings', label: 'Settings', icon: 'settings' },
   ]
+
+  // Arriving on a page inside a group, from anywhere, opens that group.
+  const activeGroup = navItems.find((item) => item.id === section)?.group
+  useEffect(() => {
+    if (activeGroup) setOpenGroups((prev) => (prev.includes(activeGroup) ? prev : [...prev, activeGroup]))
+  }, [activeGroup, section])
+
+  const toggleGroup = (group: NavGroup) =>
+    setOpenGroups((prev) => (prev.includes(group) ? prev.filter((g) => g !== group) : [...prev, group]))
 
   // Escape closes the phone menu, as tapping outside it does.
   useEffect(() => {
@@ -534,19 +560,44 @@ export default function Dashboard() {
           </button>
 
           {/* Nav items */}
-          <nav aria-label="Dashboard" className="space-y-1">
-            {navItems.filter((item) => !item.sub || section === 'products' || onServices).map((item) => {
+          <nav aria-label="Dashboard" className="space-y-px">
+            {navItems.map((item, index) => {
+              const { group } = item
+              const open = !group || openGroups.includes(group)
+              const header = group && navItems[index - 1]?.group !== group && (
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(group)}
+                  aria-expanded={open}
+                  title={NAV_GROUPS[group].label}
+                  className={`tap !min-h-[38px] lg:!min-h-0 flex w-full items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-sm lg:py-1.5 font-medium tracking-[-0.01em] transition hover:bg-[#ececec] hover:text-[#181818] lg:text-[13px] ${
+                    sidebarCollapsed ? 'lg:justify-center lg:gap-0 lg:px-0' : ''
+                  } ${activeGroup === group ? 'text-[#181818]' : 'text-[#4d4d4d]'} ${activeGroup === group && !open ? 'bg-[#ececec]' : ''}`}
+                >
+                  <span className="material-symbols-rounded shrink-0 text-[18px]" aria-hidden="true">{NAV_GROUPS[group].icon}</span>
+                  <span className={sidebarCollapsed ? 'lg:sr-only' : ''}>{NAV_GROUPS[group].label}</span>
+                  <span
+                    className={`material-symbols-rounded ml-auto text-[18px] transition-transform ${open ? 'rotate-180' : ''} ${sidebarCollapsed ? 'lg:hidden' : ''}`}
+                    aria-hidden="true"
+                  >
+                    expand_more
+                  </span>
+                </button>
+              )
+              if (!open) return header && <Fragment key={item.id}>{header}</Fragment>
               const active = section === item.id
               const badge = item.id === 'orders' && newCount > 0 ? newCount : 0
               return (
+                <Fragment key={item.id}>
+                {header}
                 <button
-                  key={item.id}
                   type="button"
                   onClick={() => selectSection(item.id)}
                   title={item.label}
+                  aria-current={active ? 'page' : undefined}
                   aria-label={badge ? `${item.label}, ${badge} new` : undefined}
-                  className={`tap relative w-full flex items-center rounded-[6px] py-2.5 text-sm lg:text-[13px] font-medium tracking-[-0.01em] transition ${
-                    item.sub ? 'gap-2 pl-9 pr-2.5' : 'gap-2.5 px-2.5'
+                  className={`tap !min-h-[38px] lg:!min-h-0 relative w-full flex items-center rounded-[6px] py-2 text-sm lg:py-1.5 lg:text-[13px] font-medium tracking-[-0.01em] transition ${
+                    group ? 'gap-2 pl-9 pr-2.5' : 'gap-2.5 px-2.5'
                   } ${sidebarCollapsed ? 'lg:justify-center lg:px-0' : ''
                   } ${
                     active
@@ -554,10 +605,11 @@ export default function Dashboard() {
                       : 'text-[#4d4d4d] hover:bg-[#ececec] hover:text-[#181818]'
                   }`}
                 >
-                  <span className={`material-symbols-rounded shrink-0 ${item.sub ? 'text-[16px]' : 'text-[18px]'}`}>{item.icon}</span>
-                  <span className={sidebarCollapsed ? 'lg:hidden' : ''}>{item.label}</span>
+                  <span className={`material-symbols-rounded shrink-0 ${group ? 'text-[16px]' : 'text-[18px]'}`}>{item.icon}</span>
+                  <span className={sidebarCollapsed ? 'lg:hidden' : ''}>{item.navLabel ?? item.label}</span>
                   {badge > 0 && <NewBadge count={badge} className={sidebarCollapsed ? 'lg:absolute lg:right-0 lg:top-0' : ''} />}
                 </button>
+                </Fragment>
               )
             })}
           </nav>
@@ -1095,6 +1147,18 @@ export default function Dashboard() {
             </div>
           )}
 
+          {section === 'reports' && activeStore && (
+            <ReportsPage
+              key={activeStore.id}
+              storeId={activeStore.id}
+              currency={activeStore.currency}
+              allowed={plan?.reports !== false}
+              onUpgrade={() => selectSection('settings')}
+            />
+          )}
+
+          {section === 'analytics' && activeStore && <AnalyticsPage key={activeStore.id} storeId={activeStore.id} />}
+
           {/* PAYMENT OPTIONS */}
           {section === 'payments' && activeStore && (
             <PaymentOptions
@@ -1134,6 +1198,7 @@ export default function Dashboard() {
                 <DomainSettings
                   key={activeStore.id}
                   storeId={activeStore.id}
+                  allowed={plan?.customDomain !== false}
                   onActiveUrl={(url) => setCustomDomain({ storeId: activeStore.id, url })}
                 />
               )}
@@ -1174,6 +1239,7 @@ export default function Dashboard() {
           key={activeStore.id}
           store={activeStore}
           products={products}
+          templates={plan?.templates ?? null}
           onSaved={(saved) => setStores((prev) => prev.map((s) => (s.id === saved.id ? saved : s)))}
           onClose={() => setDesigning(false)}
         />
@@ -1211,6 +1277,7 @@ export default function Dashboard() {
                 product={editingProduct === 'new' ? null : editingProduct}
                 newType={onServices ? 'service' : 'physical'}
                 isFirstProduct={products.length === 0}
+                maxImages={plan?.images ?? 5}
                 onClose={() => setEditingProduct(null)}
                 onSaved={(saved, created) => {
                   setProducts((prev) =>

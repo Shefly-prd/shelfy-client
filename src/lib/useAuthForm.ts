@@ -9,6 +9,7 @@ import {
   signInWithGoogle,
 } from './firebase'
 import { EMPTY_PHONE, PhoneValue, toInternational } from './phone'
+import { TERMS_VERSION } from './site'
 import { slugifyStoreName } from './storeName'
 import { toast } from './toast'
 
@@ -22,6 +23,18 @@ function getPendingStoreName() {
   const name = new URLSearchParams(window.location.search).get('name')?.trim().slice(0, 80)
   if (name) window.localStorage.setItem(NAME_KEY, name)
   return name || window.localStorage.getItem(NAME_KEY) || ''
+}
+
+export type TrialPlan = 'starter' | 'pro'
+const PLAN_KEY = 'shefly.pendingPlan'
+
+/** The plan picked on the landing page (/signup?plan=…), kept the same way. */
+function getPendingPlan(): TrialPlan {
+  const isPlan = (value: string | null): value is TrialPlan => value === 'starter' || value === 'pro'
+  const picked = new URLSearchParams(window.location.search).get('plan')
+  if (isPlan(picked)) window.localStorage.setItem(PLAN_KEY, picked)
+  const plan = window.localStorage.getItem(PLAN_KEY)
+  return isPlan(plan) ? plan : 'pro'
 }
 
 export function useAuthForm(mode: 'login' | 'signup' | 'claim') {
@@ -39,6 +52,7 @@ export function useAuthForm(mode: 'login' | 'signup' | 'claim') {
   // Subdomain onboarding step state
   const [storeName, setStoreName] = useState(() => (mode === 'signup' ? getPendingStoreName() : ''))
   const [subdomain, setSubdomain] = useState(() => slugifyStoreName(storeName))
+  const [plan] = useState<TrialPlan>(() => (mode === 'signup' ? getPendingPlan() : 'pro'))
   const [phone, setPhone] = useState<PhoneValue>(EMPTY_PHONE)
   const [availability, setAvailability] = useState<'checking' | 'available' | 'unavailable' | null>(null)
   const [availabilityReason, setAvailabilityReason] = useState('')
@@ -170,9 +184,12 @@ export function useAuthForm(mode: 'login' | 'signup' | 'claim') {
       const { store } = await createStore({
         subdomain,
         name: storeName.trim(),
+        plan,
+        accepted_terms: TERMS_VERSION, // the form can't be sent without the tick
         ...(whatsappNumber ? { whatsapp_number: whatsappNumber } : {}),
       })
       window.localStorage.removeItem(NAME_KEY)
+      window.localStorage.removeItem(PLAN_KEY)
       if (hasStoresRef.current) navigate('/dashboard', { replace: true, state: { storeId: store.id } })
       else navigate('/onboarding', { replace: true })
     } catch (err) {
@@ -206,6 +223,8 @@ export function useAuthForm(mode: 'login' | 'signup' | 'claim') {
     handleStoreNameChange,
     subdomain,
     handleSubdomainChange,
+    /** Another shop shares the trial the first one started. */
+    hasStores: hasStoresRef.current,
     phone,
     setPhone,
     availability,

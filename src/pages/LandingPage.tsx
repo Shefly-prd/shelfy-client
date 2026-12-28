@@ -19,12 +19,13 @@ import {
   SharePreview,
   StorefrontPreview,
 } from '../components/LandingPreviews'
-import { sellerUrl } from '../lib/site'
+import { sellerUrl, SUPPORT_URL } from '../lib/site'
 import { slugifyStoreName } from '../lib/storeName'
 
 // Keep these in step with backend/src/pricing/plans.ts.
 const TRIAL_DAYS = 14
 const PRO_PRICE = '₦15,000'
+const STARTER_PRICE = '₦5,000'
 
 const NAV_LINKS = [
   { href: '#features', label: 'Features' },
@@ -155,12 +156,17 @@ const INSIDE: { glyph: GlyphName; color: string; title: string; description: str
     },
   ]
 
-const PRO_INCLUDES = [
+const STARTER_INCLUDES = [
   'Physical, digital and service listings',
   'Orders on WhatsApp and by email',
   'Online payments to your own account',
-  'Store designs and your own domain',
+  '3 store designs',
+  '3 images per product',
+  'Analytics: views, clicks, countries and devices',
+  'No “Powered by Shefly” on your shop',
 ]
+
+const PRO_INCLUDES = ['Everything in Starter', 'Your own domain', 'All 6 store designs', 'Monthly sales reports', '5 images per product']
 
 const FAQS = [
   {
@@ -183,11 +189,11 @@ const FAQS = [
   },
   {
     question: 'What happens when my trial ends?',
-    answer: `Your shop closes to customers until you pay for Pro. Your products and orders are kept, and the shop opens again once your payment is confirmed.`,
+    answer: `Your shop closes to customers until you pay for a plan. Your products and orders are kept, and the shop opens again once your payment is confirmed.`,
   },
   {
     question: 'Can I use my own domain?',
-    answer: 'Yes. You can connect a domain you already own from your dashboard.',
+    answer: 'Yes, on the Pro plan, including its free trial. You connect a domain you already own from your dashboard.',
   },
 ]
 
@@ -195,9 +201,9 @@ const BUTTON = `inline-flex h-12 items-center justify-center whitespace-nowrap r
 const PRIMARY = `${BUTTON} bg-[#181818] text-white hover:bg-[#363636]`
 const SECONDARY = `${BUTTON} border border-[#181818] bg-white hover:bg-[#f1f1f1]`
 
-function StartLink({ className = PRIMARY, children = 'Start free trial' }: { className?: string; children?: ReactNode }) {
+function StartLink({ className = PRIMARY, children = 'Start free trial', plan }: { className?: string; children?: ReactNode; plan?: 'starter' | 'pro' }) {
   return (
-    <Link to={sellerUrl('/signup')} className={className}>
+    <Link to={sellerUrl(plan ? `/signup?plan=${plan}` : '/signup')} className={className}>
       {children}
     </Link>
   )
@@ -456,7 +462,18 @@ function Footer() {
           </ul>
         </nav>
       </div>
-      <p className="border-t border-white/70 px-6 py-5 text-sm sm:px-8">© {new Date().getFullYear()} Shefly</p>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-t border-white/70 px-6 py-4 text-sm sm:px-8">
+        <p className="mr-auto">© {new Date().getFullYear()} Shefly</p>
+        <Link to="/terms" className={`rounded-[4px] py-1.5 hover:underline ${FOCUS}`}>
+          Terms
+        </Link>
+        <Link to="/privacy" className={`rounded-[4px] py-1.5 hover:underline ${FOCUS}`}>
+          Privacy Policy
+        </Link>
+        <a href={SUPPORT_URL} target="_blank" rel="noreferrer" className={`rounded-[4px] py-1.5 hover:underline ${FOCUS}`}>
+          Need help?
+        </a>
+      </div>
     </footer>
   )
 }
@@ -584,10 +601,10 @@ export default function LandingPage() {
           </Section>
 
           <Section id="pricing">
-            <SectionHead eyebrow="pricing" title="One plan, everything included">
-              Try the whole of Shefly first. Pay only if you want to keep your shop open.
+            <SectionHead eyebrow="pricing" title="Two simple plans">
+              Try either one free for {TRIAL_DAYS} days. Pay only if you want to keep your shop open.
             </SectionHead>
-            <div className="mx-auto mt-14 grid max-w-[920px] border border-[#e9e9e9] md:grid-cols-2">
+            <div className="mx-auto mt-14 grid max-w-[1200px] border border-[#e9e9e9] lg:grid-cols-3">
               <div className="flex flex-col p-6 sm:p-7">
                 <PixelGlyph name="spark" className="h-9 w-9 text-[#e8b130]" />
                 <h3 className="mt-6 text-2xl font-medium tracking-[-0.02em]">Free trial</h3>
@@ -596,18 +613,31 @@ export default function LandingPage() {
                 <p className="text-[15px] text-[#626262]">for {TRIAL_DAYS} days</p>
                 <StartLink className={`${SECONDARY} mt-6 w-full`} />
                 <Bullets
-                  items={['Everything in Pro', 'No card needed to start', 'Publish whenever you’re ready']}
+                  items={['Try Starter or Pro', 'Switch between them during the trial', 'No card needed to start', 'Publish whenever you’re ready']}
                   className="mt-6 border-t border-[#e9e9e9] pt-6"
                 />
               </div>
-              <div className="border-t border-[#e9e9e9] p-1.5 md:border-l md:border-t-0">
+              <div className="flex flex-col border-t border-[#e9e9e9] p-6 sm:p-7 lg:border-l lg:border-t-0">
+                <PixelGlyph name="chat" className="h-9 w-9 text-[#5fbf74]" />
+                <h3 className="mt-6 text-2xl font-medium tracking-[-0.02em]">Starter</h3>
+                <p className="mt-1.5 text-[13px] italic text-[#626262]">For selling on your Shefly address</p>
+                <p className="mt-6 text-[44px] font-medium leading-tight tracking-[-0.02em]">{STARTER_PRICE}</p>
+                <p className="text-[15px] text-[#626262]">per shop, for 30 days</p>
+                <StartLink plan="starter" className={`${SECONDARY} mt-6 w-full`}>
+                  Try Starter free
+                </StartLink>
+                <Bullets items={STARTER_INCLUDES} className="mt-6 border-t border-[#e9e9e9] pt-6" />
+              </div>
+              <div className="border-t border-[#e9e9e9] p-1.5 lg:border-l lg:border-t-0">
                 <div className={`${RAISED} flex h-full flex-col p-[18px] sm:p-[22px]`}>
                   <PixelGlyph name="bag" className="h-9 w-9 text-[#1665d8]" />
                   <h3 className="mt-6 text-2xl font-medium tracking-[-0.02em]">Pro</h3>
-                  <p className="mt-1.5 text-[13px] italic text-[#626262]">For keeping your shop open</p>
+                  <p className="mt-1.5 text-[13px] italic text-[#626262]">For selling on your own domain</p>
                   <p className="mt-6 text-[44px] font-medium leading-tight tracking-[-0.02em]">{PRO_PRICE}</p>
                   <p className="text-[15px] text-[#626262]">per shop, for 30 days</p>
-                  <StartLink className={`${PRIMARY} mt-6 w-full`}>Start with the free trial</StartLink>
+                  <StartLink plan="pro" className={`${PRIMARY} mt-6 w-full`}>
+                    Try Pro free
+                  </StartLink>
                   <Bullets items={PRO_INCLUDES} className="mt-6 border-t border-[#e9e9e9] pt-6" />
                 </div>
               </div>
@@ -635,7 +665,7 @@ export default function LandingPage() {
           <PixelGlyph name="chat" className="absolute right-[12%] top-56 hidden h-10 w-10 text-[#5fbf74]/60 lg:block" />
           <div className="relative mx-auto max-w-[1320px]">
             <SectionHead eyebrow="ready to start?" title="Open your shop today">
-              Try everything free for {TRIAL_DAYS} days. No card needed.
+              Try Starter or Pro free for {TRIAL_DAYS} days. No card needed.
             </SectionHead>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <StartLink />

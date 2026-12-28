@@ -119,7 +119,7 @@ export function StoreFooter({ store, footer }: { store: PublicStore | null; foot
           )}
         </div>
       )}
-      <p className={`${CONTAINER} py-4 text-center text-xs ${MUTED}`}>Powered by Shefly</p>
+      {store?.branding !== false && <p className={`${CONTAINER} py-4 text-center text-xs ${MUTED}`}>Powered by Shefly</p>}
     </footer>
   )
 }

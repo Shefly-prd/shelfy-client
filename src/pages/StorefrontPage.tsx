@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog'
-import { FormEvent, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { FormEvent, MouseEvent, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { PhoneInput } from '../components/PhoneInput'
 import { QuantityStepper } from '../components/QuantityStepper'
@@ -11,7 +11,7 @@ import { CONTAINER, Notice, ProductsSkeleton, STORE_BUTTON, StoreFooter, StoreHe
 import { PRIMARY_BUTTON } from '../components/ui'
 import { loadUnpaidOrder, saveUnpaidOrder, UnpaidOrder, UsdcPayment } from '../components/UsdcPayment'
 import { goToMoneyMoves, loadMoneyMovesOrder, MoneyMovesOrder, MoneyMovesPayment, saveMoneyMovesOrder } from '../payments/MoneyMovesPayment'
-import { ApiResponseError, getPublicStorefront, placeStorefrontOrder, PublicProduct, PublicStore } from '../lib/api'
+import { ApiResponseError, getPublicStorefront, placeStorefrontOrder, PublicProduct, PublicStore, trackShopEvent } from '../lib/api'
 import { buildTemplate, themeStyle } from '../lib/design'
 import { formatMoney } from '../lib/money'
 import { EMPTY_PHONE, PhoneValue, toInternational } from '../lib/phone'
@@ -114,11 +114,21 @@ function Storefront({ subdomain }: { subdomain: string | null }) {
     window.scrollTo({ top: productSlug ? 0 : listScroll.current, behavior: 'instant' })
   }, [productSlug])
 
+  const loaded = store !== null
+  useEffect(() => {
+    if (loaded) trackShopEvent(subdomain, { event: 'view' })
+  }, [subdomain, loaded, productSlug])
+
+  // Every WhatsApp link on the page, the cart's included.
+  const countWhatsApp = (event: MouseEvent) => {
+    if ((event.target as Element).closest?.('a[href^="https://wa.me/"]')) trackShopEvent(subdomain, { event: 'click', target: 'whatsapp' })
+  }
+
   const product = products.find((p) => p.slug === productSlug || p.id === productSlug)
 
   useEffect(() => {
     const previous = document.title
-    document.title = store ? `${product ? `${product.name} | ` : ''}${displayStoreName(store.name)} | Shefly` : 'Storefront | Shefly'
+    document.title = store ? `${product ? `${product.name} | ` : ''}${displayStoreName(store.name)}${store.branding === false ? '' : ' | Shefly'}` : 'Storefront | Shefly'
     return () => {
       document.title = previous
     }
@@ -129,6 +139,7 @@ function Storefront({ subdomain }: { subdomain: string | null }) {
   const money = (amount: number) => formatMoney(amount, currency)
 
   const addToCart = (product: PublicProduct, quantity = 1) => {
+    trackShopEvent(subdomain, { event: 'click', target: 'cart' })
     setResult(null)
     setCart((prev) =>
       prev.some((line) => line.product.id === product.id)
@@ -236,7 +247,7 @@ function Storefront({ subdomain }: { subdomain: string | null }) {
   const design = store?.design || buildTemplate('classic', store?.name || '')
 
   return (
-    <div style={themeStyle(design.theme)} className="storefront min-h-dvh flex flex-col bg-[var(--sf-bg)] text-[color:var(--sf-text)]">
+    <div onClickCapture={countWhatsApp} style={themeStyle(design.theme)} className="storefront min-h-dvh flex flex-col bg-[var(--sf-bg)] text-[color:var(--sf-text)]">
       <StoreHeader
         store={store}
         loading={loading}
@@ -259,6 +270,7 @@ function Storefront({ subdomain }: { subdomain: string | null }) {
             onFilter={setFilter}
             onOpenProduct={() => {
               listScroll.current = window.scrollY
+              trackShopEvent(subdomain, { event: 'click', target: 'product' })
             }}
           />
         </main>

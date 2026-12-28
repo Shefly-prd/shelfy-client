@@ -22,6 +22,7 @@ export default function ClaimDomainPage() {
           onStoreNameChange={auth.handleStoreNameChange}
           subdomain={auth.subdomain}
           onSubdomainChange={auth.handleSubdomainChange}
+          sharesTrial={auth.hasStores}
           phone={auth.phone}
           onPhoneChange={auth.setPhone}
           availability={auth.availability}
