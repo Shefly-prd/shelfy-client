@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { ApiResponseError, checkMoneyMovesPayment, openMoneyMovesPayment } from '../lib/api'
+import { ApiResponseError, cancelMoneyMovesOrder, checkMoneyMovesPayment, openMoneyMovesPayment } from '../lib/api'
 import { toast } from '../lib/toast'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { PRIMARY_BUTTON } from '../components/ui'
 
 /** A naira order waiting to be paid. Kept in this browser, so it's still here after the trip to Money Moves. */
@@ -67,6 +68,7 @@ export function MoneyMovesPayment({
 }) {
   const [watching, setWatching] = useState(confirming)
   const [busy, setBusy] = useState('')
+  const [confirmingCancel, setConfirmingCancel] = useState(false)
   const paid = useRef(onPaid)
   paid.current = onPaid
 
@@ -97,10 +99,23 @@ export function MoneyMovesPayment({
       else if (notPaid) toast.error(notPaid)
     } catch (err) {
       if (err instanceof ApiResponseError && err.code === 'ARRANGE_WITH_SHOP') onArrange()
+      if (err instanceof ApiResponseError && err.code === 'NOT_PAYABLE') onDismiss() // cancelled meanwhile
       toast.error(err instanceof Error ? err.message : 'Something went wrong. Please try again.')
     } finally {
       setBusy('')
     }
+  }
+
+  const cancelOrder = () => {
+    setConfirmingCancel(false)
+    void run('Cancelling…', async () => {
+      const { paid } = await cancelMoneyMovesOrder(subdomain, order.reference, order.token!)
+      if (!paid) {
+        toast.success(`Order ${order.reference} is cancelled.`)
+        onDismiss()
+      }
+      return paid
+    })
   }
 
   return (
@@ -140,6 +155,15 @@ export function MoneyMovesPayment({
           >
             I’ve paid, check again
           </button>
+          {order.token && (
+            <button
+              type="button"
+              onClick={() => setConfirmingCancel(true)}
+              className="tap mt-2 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-xs font-semibold text-red-700 hover:bg-red-50"
+            >
+              Cancel order
+            </button>
+          )}
           <button
             type="button"
             onClick={onDismiss}
@@ -149,6 +173,17 @@ export function MoneyMovesPayment({
           </button>
         </>
       )}
+      <ConfirmDialog
+        open={confirmingCancel}
+        title="Cancel this order?"
+        confirmLabel="Cancel order"
+        cancelLabel="Keep it"
+        danger
+        onConfirm={cancelOrder}
+        onCancel={() => setConfirmingCancel(false)}
+      >
+        If you have already sent the money, keep the order: it can take a few minutes to show.
+      </ConfirmDialog>
     </div>
   )
 }

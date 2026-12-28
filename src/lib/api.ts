@@ -587,6 +587,14 @@ export const checkMoneyMovesPayment = async (subdomain: string | null, reference
   return storefrontFetch(subdomain, `/orders/${reference}/moneymoves/check`, { method: 'POST' }) as Promise<{ paid: boolean }>;
 };
 
+/** `paid` means the money had already arrived, so the order wasn't cancelled. */
+export const cancelMoneyMovesOrder = async (subdomain: string | null, reference: string, token: string) => {
+  return storefrontFetch(subdomain, `/orders/${reference}/moneymoves/cancel`, {
+    method: 'POST',
+    body: JSON.stringify({ token }),
+  }) as Promise<{ paid: boolean; cancelled: boolean }>;
+};
+
 export interface OrderDownload {
   name: string
   url: string

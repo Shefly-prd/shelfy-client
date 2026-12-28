@@ -80,9 +80,9 @@ export function useAuthForm(mode: 'login' | 'signup' | 'claim') {
     void finishMagicLink()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Already signed in: go straight to choosing the address.
+  // Already signed in: no need to do it again.
   useEffect(() => {
-    if (mode !== 'claim' || isEmailSignInLink()) return
+    if (isEmailSignInLink()) return
     let cancelled = false
     const resumeSession = async () => {
       setLoading(true)
@@ -90,7 +90,8 @@ export function useAuthForm(mode: 'login' | 'signup' | 'claim') {
         const me = await getCurrentUser()
         if (cancelled) return
         hasStoresRef.current = me.stores.length > 0
-        setStep('subdomain')
+        if (hasStoresRef.current && mode !== 'claim') navigate('/dashboard', { replace: true })
+        else setStep('subdomain')
       } catch {
         // Not signed in: stay on the sign-in step.
       } finally {
@@ -101,7 +102,7 @@ export function useAuthForm(mode: 'login' | 'signup' | 'claim') {
     return () => {
       cancelled = true
     }
-  }, [mode])
+  }, [mode, navigate])
 
   useEffect(() => {
     if (step !== 'subdomain') return

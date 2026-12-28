@@ -6,6 +6,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { GlyphName, PixelGlyph } from '../components/LandingParts'
 import { DashboardSearch, SearchPage } from '../components/DashboardSearch'
 import { DomainSettings } from '../components/DomainSettings'
+import { LoadFailed } from '../components/LoadFailed'
 import { OrderDetails } from '../components/OrderDetails'
 import { PaymentOptions } from '../components/PaymentOptions'
 import { PhoneInput } from '../components/PhoneInput'
@@ -14,6 +15,7 @@ import { Select } from '../components/Select'
 import { SkeletonImage } from '../components/SkeletonImage'
 import { StoreDesigner } from '../components/StoreDesigner'
 import {
+  ApiResponseError,
   getActiveDomainUrl,
   getCurrentUser,
   getProducts,
@@ -72,6 +74,8 @@ export default function Dashboard() {
   /** Narrows the list on screen, after "Show all" in the search. */
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [loggingOut, setLoggingOut] = useState(false)
 
   const [userEmail, setUserEmail] = useState<string | null>(null)
@@ -103,6 +107,7 @@ export default function Dashboard() {
   useEffect(() => {
     const load = async () => {
       setLoading(true)
+      setLoadFailed(false)
       try {
         const me = await getCurrentUser()
         setUserEmail(me.user.email)
@@ -115,16 +120,15 @@ export default function Dashboard() {
         const requested = storeListRes.stores.find((s) => s.id === requestedStoreId)
         setActiveStoreId((requested || storeListRes.stores[0]).id)
       } catch (err) {
-        // Being signed out isn't an error worth a message: the sign-in page speaks for itself.
-        const message = err instanceof Error ? err.message : 'Unable to load dashboard.'
-        if (message !== 'Authentication required') toast.error(message)
-        navigate('/login', { replace: true })
+        // Only a 401 means signed out. A bad connection or a server error doesn't.
+        if (err instanceof ApiResponseError && err.status === 401) navigate('/login', { replace: true })
+        else setLoadFailed(true)
       } finally {
         setLoading(false)
       }
     }
     void load()
-  }, [navigate, requestedStoreId])
+  }, [navigate, requestedStoreId, attempt])
 
   const plan = usePlan(activeStore)
   const planPayment = usePlanReturn(planReturn, () => {
@@ -450,6 +454,8 @@ export default function Dashboard() {
       {showArchived ? 'Restore' : 'Archive order'}
     </button>
   )
+
+  if (loadFailed) return <LoadFailed onRetry={() => setAttempt((n) => n + 1)} />
 
   if (loading) {
     return (
@@ -998,7 +1004,7 @@ export default function Dashboard() {
 
           {/* STOREFRONT */}
           {section === 'storefront' && activeStore && (
-            <div className="max-w-2xl mx-auto space-y-4">
+            <div className="max-w-5xl mx-auto space-y-4">
               <h1 className="text-2xl font-semibold tracking-[-0.03em] text-[#181818]">Online Store</h1>
               <section
                 aria-labelledby="store-design"
@@ -1104,7 +1110,7 @@ export default function Dashboard() {
 
           {/* SETTINGS */}
           {section === 'settings' && (
-            <div className="max-w-2xl mx-auto space-y-4">
+            <div className="max-w-5xl mx-auto space-y-4">
               <h1 className="text-2xl font-semibold tracking-[-0.03em] text-[#181818]">Settings</h1>
               {plan && <PlanCard plan={plan} payment={activePlanPayment} />}
               <div className="rounded-[10px] border border-[#e9e9e9] bg-white p-4 sm:p-6 space-y-4">
