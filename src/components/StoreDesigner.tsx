@@ -501,7 +501,7 @@ function Templates({ current, onChoose }: { current: string; onChoose: (id: stri
                 active ? 'border-[#181818]' : 'border-[#e9e9e9] hover:border-neutral-400'
               }`}
             >
-              <TemplateSketch theme={template.theme} types={template.sections('Shop').map(([type]) => type)} />
+              <TemplateSketch design={buildTemplate(template.id, 'Shop')} />
               <span className="flex items-center justify-between gap-2 px-3 py-2.5">
                 <span className="min-w-0">
                   <span className="block text-base font-semibold tracking-[-0.02em]">{template.name}</span>
@@ -517,29 +517,62 @@ function Templates({ current, onChoose }: { current: string; onChoose: (id: stri
   )
 }
 
-/** A small drawing of a template in its own colours, font and corners. */
-function TemplateSketch({ theme, types }: { theme: Theme; types: SectionType[] }) {
+/** A small drawing of a template in its own colours, font, corners and layouts. */
+function TemplateSketch({ design: { theme, sections } }: { design: StoreDesign }) {
   const corner = { square: 0, soft: 4, round: 8 }[theme.corners]
+  const hero = sections.find((s) => s.type === 'hero')?.layout
+  const products = sections.find((s) => s.type === 'products')?.layout
+  const title = (
+    <span className="block text-lg font-bold leading-none" style={{ fontFamily: FONTS[theme.font].family }}>
+      Aa Shop
+    </span>
+  )
+  const button = <span className="block h-3.5 w-11 bg-[var(--sf-accent)]" style={{ borderRadius: corner }} />
+  const picture = 'bg-[var(--sf-tint)]'
+  const columns = products === 'clean' ? 3 : 4
+
   return (
-    <span aria-hidden="true" style={themeStyle(theme)} className="block h-32 overflow-hidden bg-[var(--sf-bg)] text-[color:var(--sf-text)]">
+    <span aria-hidden="true" style={themeStyle(theme)} className="block h-40 overflow-hidden bg-[var(--sf-bg)] text-[color:var(--sf-text)]">
       <span className="flex h-5 items-center justify-between border-b border-[color:var(--sf-border)] bg-[var(--sf-surface)] px-3">
         <span className="h-1.5 w-10 bg-[var(--sf-text)] opacity-70" />
         <span className="h-2.5 w-6 bg-[var(--sf-accent)]" style={{ borderRadius: corner }} />
       </span>
-      {types.includes('hero') && (
-        <span className="flex items-center justify-between px-3 py-2.5">
-          <span className="text-lg font-bold leading-none" style={{ fontFamily: FONTS[theme.font].family }}>Aa Shop</span>
-          <span className="h-4 w-12 bg-[var(--sf-accent)]" style={{ borderRadius: corner }} />
+      {hero === 'grid' && (
+        <span className="sf-panel flex h-[68px] flex-col items-center justify-center gap-2 !bg-[length:22px_22px,22px_22px,100%_100%]">
+          {title}
+          {button}
         </span>
       )}
-      <span className="mt-2 grid grid-cols-4 gap-2 px-3">
-        {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
-          <span
-            key={n}
-            className="flex h-12 flex-col justify-end border border-[color:var(--sf-border)] bg-[var(--sf-surface)] p-1.5"
-            style={{ borderRadius: corner }}
-          >
-            <span className="h-1 w-3/4 bg-[var(--sf-muted)] opacity-60" />
+      {hero === 'cover' && (
+        <span className="flex h-[68px] flex-col items-start justify-center gap-2 bg-[var(--sf-accent)] px-3 text-[color:var(--sf-on-accent)]">
+          {title}
+          <span className="block h-3.5 w-11 bg-[var(--sf-on-accent)]" style={{ borderRadius: corner }} />
+        </span>
+      )}
+      {(hero === 'split' || hero === 'tall') && (
+        <span className="grid h-[68px] grid-cols-2 items-center gap-3 px-3 pt-2">
+          <span className="space-y-2">
+            {title}
+            {button}
+          </span>
+          <span className={`h-full ${picture}`} style={{ borderRadius: corner }} />
+        </span>
+      )}
+      <span
+        className={`mx-3 mt-2.5 grid ${products === 'framed' ? 'border-l border-t border-[color:var(--sf-border)]' : 'gap-2'}`}
+        style={{ gridTemplateColumns: `repeat(${columns}, 1fr)` }}
+      >
+        {Array.from({ length: columns * 2 }, (_, n) => (
+          <span key={n} className={products === 'framed' ? 'border-b border-r border-[color:var(--sf-border)] p-0.5' : ''}>
+            <span
+              className={`flex h-14 flex-col gap-1.5 overflow-hidden ${
+                products === 'clean' ? '' : `bg-[var(--sf-surface)] pb-1.5 ${products === 'framed' ? 'shadow-sm' : 'border border-[color:var(--sf-border)]'}`
+              }`}
+              style={{ borderRadius: corner }}
+            >
+              <span className={`flex-1 ${picture}`} />
+              <span className="mx-1.5 h-1 w-1/2 shrink-0 bg-[var(--sf-muted)] opacity-60" />
+            </span>
           </span>
         ))}
       </span>
@@ -741,7 +774,7 @@ function Choice<T extends string>({
   onChange: (value: T) => void
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex max-w-full rounded-[4px] border border-neutral-300 bg-neutral-100 p-0.5">
+    <div role="group" aria-label={label} className="inline-flex max-w-full flex-wrap rounded-[4px] border border-neutral-300 bg-neutral-100 p-0.5">
       {options.map((option) => (
         <button
           key={option.value}

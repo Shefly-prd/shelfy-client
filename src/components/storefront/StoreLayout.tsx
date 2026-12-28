@@ -1,7 +1,7 @@
 import { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { designImageUrl, PublicProduct, PublicStore } from '../../lib/api'
-import { filledItems, isEmptySection, safeUrl, Section, SECTION_INFO, StoreDesign } from '../../lib/design'
+import { filledItems, isEmptySection, isFullWidthHero, safeUrl, Section, SECTION_INFO, StoreDesign } from '../../lib/design'
 import { formatMoney } from '../../lib/money'
 import { displayStoreName } from '../../lib/storeName'
 import { SKELETON, SkeletonImage } from '../SkeletonImage'
@@ -14,6 +14,10 @@ export const STORE_BUTTON =
   'inline-flex items-center justify-center gap-1.5 rounded-[var(--sf-button-radius)] bg-[var(--sf-accent)] font-semibold text-[color:var(--sf-on-accent)] transition hover:opacity-90 disabled:opacity-50'
 export const CARD = 'rounded-[var(--sf-radius)] border border-[color:var(--sf-border)] bg-[var(--sf-surface)]'
 const MUTED = 'text-[color:var(--sf-muted)]'
+/** Raised off the ruled frame around it. */
+const RAISED = 'rounded-[var(--sf-radius)] bg-[var(--sf-surface)] shadow-[0_1px_2px_rgba(0,0,0,0.06),0_14px_24px_-14px_rgba(0,0,0,0.18)]'
+const FRAME = 'border-l border-t border-[color:var(--sf-border)]'
+const FRAME_CELL = 'border-b border-r border-[color:var(--sf-border)] p-1.5'
 const HEADING = 'break-words text-xl font-bold sm:text-2xl'
 
 const whatsAppUrl = (store: PublicStore) => (store.whatsapp_number ? `https://wa.me/${store.whatsapp_number}` : '')
@@ -148,12 +152,13 @@ export function StoreSections({ design, ...props }: SectionsProps & { design: St
 
 /** A full-width hero touches the header; any other first section gets space above it. */
 export const sectionTop = (section: Section, index: number) =>
-  index === 0 && !(section.type === 'hero' && section.layout === 'cover') ? 'pt-6 sm:pt-8' : ''
+  index === 0 && !isFullWidthHero(section) ? 'pt-6 sm:pt-8' : ''
 
 export function SectionBody({ section, pageTitle, ...props }: SectionsProps & { section: Section; pageTitle: boolean }) {
   const { store, products } = props
   const editing = useEditing()
   const { id } = section
+  const framed = section.layout === 'framed'
   const itemInfo = SECTION_INFO[section.type].items
   // While editing, half-filled entries show too, so they can be finished.
   const items = editing ? section.items : filledItems(section)
@@ -173,7 +178,7 @@ export function SectionBody({ section, pageTitle, ...props }: SectionsProps & { 
 
   switch (section.type) {
     case 'hero':
-      return <Hero section={section} fallbackImage={products.find((p) => p.images[0])?.images[0].url} />
+      return <Hero section={section} pictures={products.flatMap((p) => p.images.slice(0, 1).map((image) => image.url))} />
 
     case 'products':
       return <Products section={section} pageTitle={pageTitle} {...props} />
@@ -204,16 +209,23 @@ export function SectionBody({ section, pageTitle, ...props }: SectionsProps & { 
       return (
         <div className={CONTAINER}>
           {heading}
-          <ul className={`grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 ${heading ? 'mt-5' : ''}`}>
+          <ul className={`grid sm:grid-cols-2 lg:grid-cols-3 ${framed ? FRAME : 'gap-3 sm:gap-4'} ${heading ? 'mt-5' : ''}`}>
             {items.map((item, index) => (
-              <li key={index} className={`${CARD} relative p-5`}>
+              <li key={index} className={framed ? FRAME_CELL : 'flex'}>
+                <div className={`${framed ? `${RAISED} h-full` : `${CARD} w-full`} relative p-5`}>
                 <RemoveItem sectionId={id} index={index} name="highlight" />
+                {framed && (
+                  <span aria-hidden="true" className="mb-10 inline-block rounded-[3px] bg-[var(--sf-accent)] px-2 py-1.5 text-xs font-semibold leading-none tabular-nums text-[color:var(--sf-on-accent)]">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                )}
                 <p className="break-words text-sm font-bold">
                   <EditText at={itemAt(index, 'title')} value={item.title} max={160} placeholder="Title" />
                 </p>
                 <p className={`mt-1.5 whitespace-pre-line break-words text-sm ${MUTED}`}>
                   <EditText at={itemAt(index, 'text')} value={item.text} max={800} multiline placeholder="A sentence about it" />
                 </p>
+                </div>
               </li>
             ))}
           </ul>
@@ -276,7 +288,7 @@ export function SectionBody({ section, pageTitle, ...props }: SectionsProps & { 
       return (
         <div className={CONTAINER}>
           {heading}
-          <div className={`max-w-3xl space-y-3 ${heading ? 'mt-5' : ''}`}>
+          <div className={`${framed ? `border border-[color:var(--sf-border)] ${editing ? '' : 'divide-y divide-[color:var(--sf-border)]'}` : 'max-w-3xl space-y-3'} ${heading ? 'mt-5' : ''}`}>
             {items.map((item, index) =>
               editing ? (
                 // Always open: a closed answer couldn't be edited.
@@ -290,9 +302,25 @@ export function SectionBody({ section, pageTitle, ...props }: SectionsProps & { 
                   </p>
                 </div>
               ) : (
-                <details key={index} className={`${CARD} px-5 py-1`}>
-                  <summary className="cursor-pointer break-words py-3 text-sm font-semibold">{item.title}</summary>
-                  <p className={`whitespace-pre-line break-words pb-4 text-sm leading-relaxed ${MUTED}`}>{item.text}</p>
+                <details
+                  key={index}
+                  className={framed ? 'group/faq p-1.5 [&[open]>*]:bg-[var(--sf-surface)] [&>*]:px-4 sm:[&>*]:px-5' : `${CARD} px-5 py-1`}
+                >
+                  <summary
+                    className={`cursor-pointer break-words text-sm font-semibold ${
+                      framed
+                        ? 'flex list-none items-center justify-between gap-4 rounded-[var(--sf-radius)] py-3.5 group-open/faq:rounded-b-none sm:text-lg [&::-webkit-details-marker]:hidden'
+                        : 'py-3'
+                    }`}
+                  >
+                    {framed ? <span className="min-w-0">{item.title}</span> : item.title}
+                    {framed && (
+                      <span aria-hidden="true" className="material-symbols-rounded shrink-0 text-[20px] transition group-open/faq:rotate-45">
+                        add
+                      </span>
+                    )}
+                  </summary>
+                  <p className={`whitespace-pre-line break-words pb-4 text-sm leading-relaxed ${MUTED} ${framed ? 'rounded-b-[var(--sf-radius)]' : ''}`}>{item.text}</p>
                 </details>
               ),
             )}
@@ -304,7 +332,7 @@ export function SectionBody({ section, pageTitle, ...props }: SectionsProps & { 
     case 'contact':
       return (
         <div className={CONTAINER}>
-          <div className={`${CARD} p-6 text-center sm:p-10`}>
+          <div className={section.layout === 'grid' ? 'sf-panel rounded-[var(--sf-radius)] border border-[color:var(--sf-border)] px-6 py-14 text-center sm:py-20 [&_p]:text-[color:var(--sf-text)]' : `${CARD} p-6 text-center sm:p-10`}>
             {heading}
             {text('mx-auto mt-3 max-w-xl', 'Add your address or opening hours')}
             {whatsAppUrl(store) && (
@@ -366,8 +394,10 @@ function SectionButton({ section, className = '', inverted = false }: { section:
   )
 }
 
-function Hero({ section, fallbackImage }: { section: Section; fallbackImage?: string }) {
+/** `pictures`: one of each product, for shops that haven't added a picture of their own. */
+function Hero({ section, pictures }: { section: Section; pictures: string[] }) {
   const editing = useEditing()
+  const fallbackImage: string | undefined = pictures[0]
   const { id } = section
   const title = (editing || section.heading.trim()) && (
     <h1 className="break-words text-3xl font-bold leading-tight tracking-tight sm:text-5xl">
@@ -403,6 +433,56 @@ function Hero({ section, fallbackImage }: { section: Section; fallbackImage?: st
           </div>
           <EditImage at={{ area: 'section', id, field: 'image' }} value={section.image} className="mt-6" />
         </div>
+      </div>
+    )
+  }
+
+  if (section.layout === 'grid') {
+    // Fewer than three would look like something is missing.
+    const row = pictures.length >= 3 ? pictures.slice(0, 4) : []
+    const showImage = !!section.image
+    return (
+      <div className={`sf-panel overflow-hidden border-b border-[color:var(--sf-border)] pt-14 text-center sm:pt-24 ${showImage || row.length ? '' : 'pb-14 sm:pb-24'}`}>
+        <div className={CONTAINER}>
+          <div className="mx-auto max-w-3xl [&_h1]:text-balance [&_h1]:text-[38px] [&_h1]:leading-[1.08] [&_h1]:tracking-[-0.03em] sm:[&_h1]:text-6xl">
+            {title}
+            {body()}
+            <SectionButton section={section} className="mt-7" />
+          </div>
+          <EditImage at={{ area: 'section', id, field: 'image' }} value={section.image} className="mt-6 justify-center" />
+          {showImage ? (
+            <div className="mx-auto mt-10 max-w-4xl rounded-t-[var(--sf-radius)] bg-[color:var(--sf-line)] px-1.5 pt-1.5 sm:mt-14">
+              <SkeletonImage src={designImageUrl(section.image)} className="aspect-[16/9] w-full rounded-t-[var(--sf-radius)]" />
+            </div>
+          ) : (
+            row.length > 0 && (
+              <div aria-hidden="true" className="mx-auto -mb-8 mt-10 flex max-w-4xl justify-center gap-3 sm:mt-14 sm:gap-4">
+                {row.map((src, index) => (
+                  <div
+                    key={src}
+                    className={`min-w-0 flex-1 rounded-t-[var(--sf-radius)] bg-[color:var(--sf-line)] px-1.5 pt-1.5 ${index % 2 ? 'mt-8' : ''} ${index === 3 ? 'hidden sm:block' : ''}`}
+                  >
+                    <SkeletonImage src={src} className="aspect-[4/5] w-full rounded-t-[var(--sf-radius)]" />
+                  </div>
+                ))}
+              </div>
+            )
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  if (section.layout === 'tall') {
+    const hasPicture = editing || section.image || fallbackImage
+    return (
+      <div className={`${CONTAINER} grid items-center gap-8 ${hasPicture ? 'sm:grid-cols-[5fr_6fr] lg:gap-16' : 'py-10 text-center sm:py-20'}`}>
+        <div className="min-w-0 [&_h1]:text-balance [&_h1]:text-[40px] [&_h1]:font-semibold [&_h1]:leading-[1.05] lg:[&_h1]:text-7xl">
+          {title}
+          {body(MUTED)}
+          <SectionButton section={section} className="mt-8" />
+        </div>
+        <Picture section={section} fallback={fallbackImage} className={`aspect-[4/5] max-h-[640px] w-full ${hasPicture ? 'max-sm:order-first' : ''}`} />
       </div>
     )
   }
@@ -447,7 +527,7 @@ function Products({
   // Services get a part of their own under the products, or the whole section if they are all the shop sells.
   const services = products.filter((p) => p.type === 'service')
   const goods = products.filter((p) => p.type !== 'service')
-  const grid = { large: section.layout === 'large', store, homeHref, onAdd, onOpenProduct }
+  const grid = { layout: section.layout, store, homeHref, onAdd, onOpenProduct }
   const intro =
     section.text.trim() ||
     store.description ||
@@ -509,19 +589,38 @@ function Products({
   )
 }
 
+const COLUMNS: Record<string, string> = {
+  large: 'gap-3 sm:gap-4 grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-3',
+  framed: `${FRAME} grid-cols-2 lg:grid-cols-4 sm:grid-cols-3`,
+  clean: 'gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-12 grid-cols-2 lg:grid-cols-3',
+}
+const PICTURE_SHAPE: Record<string, string> = { large: 'aspect-square', framed: 'aspect-square', clean: 'aspect-[4/5]' }
+
 function ProductGrid({
   products,
-  large,
+  layout,
   store,
   homeHref,
   onAdd,
   onOpenProduct,
-}: Pick<SectionsProps, 'products' | 'store' | 'homeHref' | 'onAdd' | 'onOpenProduct'> & { large: boolean }) {
+}: Pick<SectionsProps, 'products' | 'store' | 'homeHref' | 'onAdd' | 'onOpenProduct'> & { layout: string }) {
+  const framed = layout === 'framed'
+  const clean = layout === 'clean'
+  const card = framed ? `${RAISED} h-full` : clean ? '' : `${CARD} transition hover:shadow-md`
   return (
-    <ul className={`mt-6 grid auto-rows-fr gap-3 sm:gap-4 ${large ? 'grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-3' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'}`}>
+    <ul className={`mt-6 grid auto-rows-fr ${COLUMNS[layout] ?? 'gap-3 sm:gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'}`}>
       {products.map((product) => (
-        <li key={product.id} className={`${CARD} relative flex flex-col overflow-hidden transition hover:shadow-md`}>
-          <div className={`relative flex items-center justify-center overflow-hidden border-b border-[color:var(--sf-border)] bg-gray-100 ${large ? 'aspect-square' : 'aspect-[4/3]'}`}>
+        <li key={product.id} className={framed ? FRAME_CELL : 'flex'}>
+          <div className={`${card} group/card relative flex w-full flex-col overflow-hidden`}>
+          <div
+            className={`relative flex items-center justify-center overflow-hidden ${
+              framed
+                ? 'm-1.5 rounded-[calc(var(--sf-radius)*0.7)] bg-[var(--sf-bg)]'
+                : clean
+                  ? 'rounded-[var(--sf-radius)] bg-[var(--sf-border)]'
+                  : 'border-b border-[color:var(--sf-border)] bg-gray-100'
+            } ${PICTURE_SHAPE[layout] ?? 'aspect-[4/3]'}`}
+          >
             {product.images[0] ? (
               <SkeletonImage
                 src={product.images[0].url}
@@ -529,7 +628,7 @@ function ProductGrid({
                 className={`!absolute inset-0 ${product.in_stock ? '' : 'opacity-60'}`}
               />
             ) : (
-              <span className="material-symbols-rounded text-[32px] text-gray-300" aria-hidden="true">
+              <span className={`material-symbols-rounded text-[32px] ${framed || clean ? `${MUTED} opacity-50` : 'text-gray-300'}`} aria-hidden="true">
                 image
               </span>
             )}
@@ -539,7 +638,7 @@ function ProductGrid({
               </span>
             )}
           </div>
-          <div className="flex flex-1 flex-col p-3">
+          <div className={`flex flex-1 flex-col ${clean ? 'pt-3.5' : 'p-3'}`}>
             <h3 title={product.name} className="line-clamp-1 break-all text-sm font-semibold leading-snug">
               {/* The link covers the whole card; the cart button sits above it. */}
               <Link
@@ -562,6 +661,7 @@ function ProductGrid({
                 {product.in_stock ? 'Add to cart' : 'Sold out'}
               </button>
             </div>
+          </div>
           </div>
         </li>
       ))}

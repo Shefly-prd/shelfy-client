@@ -2,7 +2,7 @@ import { ReactNode, useEffect, useMemo, useState } from 'react'
 import { EditContext, Target } from '../components/storefront/edit'
 import { SECTION_LIST, SectionBody, sectionTop, StoreFooter, StoreHeader } from '../components/storefront/StoreLayout'
 import type { PublicProduct, PublicStore } from '../lib/api'
-import { MAX_SECTIONS, Section, SECTION_INFO, StoreDesign, themeStyle } from '../lib/design'
+import { isFullWidthHero, MAX_SECTIONS, Section, SECTION_INFO, StoreDesign, themeStyle } from '../lib/design'
 import type { DesignEdit } from '../lib/designEdit'
 
 export interface PreviewData {
@@ -94,7 +94,7 @@ export default function DesignPreviewPage() {
                 selected={selected === section.id}
                 className={section.hidden ? '' : sectionTop(section, index)}
                 // Sections have space between them, so the line can stand clear of the text. A full-width hero has edges of its own.
-                line={section.type === 'hero' && section.layout === 'cover' ? undefined : index === 0 ? 'top-1 -bottom-2' : '-inset-y-2'}
+                line={isFullWidthHero(section) ? undefined : index === 0 ? 'top-1 -bottom-2' : '-inset-y-2'}
                 toolbar={<SectionTools section={section} first={index === 0} last={index === sections.length - 1} />}
               >
                 {section.hidden ? (
@@ -150,7 +150,7 @@ function Frame({
       {/* On top of the section and in from the sides, so neither its pictures nor the edge of the screen cuts the line off. */}
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-1 z-10 rounded-md border-[3px] border-[#2563eb] shadow-[0_0_0_1px_#fff,inset_0_0_0_1px_#fff] group-hover/frame:block ${line} ${
+        className={`pointer-events-none absolute inset-x-1 z-10 rounded-md border-[3px] border-[#1665d8] shadow-[0_0_0_1px_#fff,inset_0_0_0_1px_#fff] group-hover/frame:block ${line} ${
           selected ? 'block' : 'hidden'
         }`}
       />
@@ -218,7 +218,7 @@ function AddHere({ index, always }: { index: number; always: boolean }) {
       <button
         type="button"
         onClick={() => send({ type: 'shefly-preview-add', index })}
-        className="inline-flex h-8 items-center gap-1 rounded-full bg-[#2563eb] px-3 font-sans text-xs font-semibold text-white shadow hover:bg-[#1d4ed8]"
+        className="inline-flex h-8 items-center gap-1 rounded-full bg-[#1665d8] px-3 font-sans text-xs font-semibold text-white shadow hover:bg-[#1254b5]"
       >
         <span className="material-symbols-rounded text-[16px]" aria-hidden="true">
           add

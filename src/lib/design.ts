@@ -86,6 +86,8 @@ export const SECTION_INFO: Record<SectionType, SectionInfo> = {
       { value: 'center', label: 'Centred' },
       { value: 'split', label: 'Image beside text' },
       { value: 'cover', label: 'Full-width image' },
+      { value: 'grid', label: 'Centred on a grid' },
+      { value: 'tall', label: 'Tall image beside text' },
     ],
     link: true,
   },
@@ -96,6 +98,8 @@ export const SECTION_INFO: Record<SectionType, SectionInfo> = {
     layouts: [
       { value: 'compact', label: 'Small cards' },
       { value: 'large', label: 'Large cards' },
+      { value: 'framed', label: 'Cards in a frame' },
+      { value: 'clean', label: 'Pictures first' },
     ],
   },
   text: {
@@ -117,12 +121,43 @@ export const SECTION_INFO: Record<SectionType, SectionInfo> = {
     ],
     link: true,
   },
-  features: { label: 'Highlights', icon: 'star', about: 'Short reasons to buy from you', items: { max: 6 } },
+  // '' is what these sections were saved with before they had a choice of layout.
+  features: {
+    label: 'Highlights',
+    icon: 'star',
+    about: 'Short reasons to buy from you',
+    layouts: [
+      { value: '', label: 'Cards' },
+      { value: 'framed', label: 'Numbered, in a frame' },
+    ],
+    items: { max: 6 },
+  },
   gallery: { label: 'Gallery', icon: 'photo_library', about: 'A grid of pictures', items: { max: 12 } },
   reviews: { label: 'Reviews', icon: 'reviews', about: 'What your customers say', items: { max: 12 } },
-  faq: { label: 'Questions', icon: 'help', about: 'Answers to common questions', items: { max: 12 } },
-  contact: { label: 'Contact', icon: 'chat', about: 'A WhatsApp button and your details' },
+  faq: {
+    label: 'Questions',
+    icon: 'help',
+    about: 'Answers to common questions',
+    layouts: [
+      { value: '', label: 'Cards' },
+      { value: 'framed', label: 'In a frame' },
+    ],
+    items: { max: 12 },
+  },
+  contact: {
+    label: 'Contact',
+    icon: 'chat',
+    about: 'A WhatsApp button and your details',
+    layouts: [
+      { value: '', label: 'Card' },
+      { value: 'grid', label: 'On a grid' },
+    ],
+  },
 }
+
+/** These touch the header and both edges of the screen, so nothing is added around them. */
+export const isFullWidthHero = ({ type, layout }: Pick<Section, 'type' | 'layout'>) =>
+  type === 'hero' && (layout === 'cover' || layout === 'grid')
 
 /** Items worth showing: a half-filled one stays off the shop. */
 export function filledItems(section: Section) {
@@ -197,6 +232,7 @@ const QUESTIONS: SectionItem[] = [
 ]
 
 export const TEMPLATES: Template[] = [
+  // Shops that never saved a design show this one, so changing it changes them.
   {
     id: 'classic',
     name: 'Classic',
@@ -205,13 +241,27 @@ export const TEMPLATES: Template[] = [
     sections: () => [['products', { heading: 'Products' }]],
   },
   {
+    id: 'studio',
+    name: 'Studio',
+    about: 'Crisp and modern, for any kind of shop',
+    theme: { accent: '#1665d8', background: '#f9f9f9', font: 'inter', corners: 'soft' },
+    sections: (shop) => [
+      ['hero', { layout: 'grid', heading: `Welcome to ${shop}`, text: 'Browse what we have and order in a few steps.', button_label: 'Shop now' }],
+      ['products', { layout: 'framed', heading: 'Our products' }],
+      ['features', { layout: 'framed', heading: 'Why shop with us', items: HIGHLIGHTS }],
+      ['reviews', { heading: 'What customers say' }],
+      ['faq', { layout: 'framed', heading: 'Questions, answered', items: QUESTIONS }],
+      ['contact', { layout: 'grid', heading: 'Talk to us' }],
+    ],
+  },
+  {
     id: 'boutique',
     name: 'Boutique',
     about: 'Warm and elegant, for fashion and beauty',
     theme: { accent: '#5b3a29', background: '#faf6f0', font: 'serif', corners: 'square' },
     sections: (shop) => [
-      ['hero', { layout: 'split', heading: `Welcome to ${shop}`, text: 'Pieces picked with care. Take a look around.', button_label: 'Shop the collection' }],
-      ['products', { layout: 'large', heading: 'The collection' }],
+      ['hero', { layout: 'tall', heading: `Welcome to ${shop}`, text: 'Pieces picked with care. Take a look around.', button_label: 'Shop the collection' }],
+      ['products', { layout: 'clean', heading: 'The collection' }],
       ['image_text', { layout: 'image-right', heading: 'Our story' }],
       ['reviews', { heading: 'Kind words' }],
       ['contact', { heading: 'Get in touch' }],
@@ -224,9 +274,9 @@ export const TEMPLATES: Template[] = [
     theme: { accent: '#facc15', background: '#111111', font: 'grotesk', corners: 'square' },
     sections: (shop) => [
       ['hero', { layout: 'cover', heading: shop, text: 'See what we have in store.', button_label: 'Shop now' }],
-      ['products', { layout: 'compact', heading: 'Shop all' }],
-      ['features', { heading: 'Why shop here', items: HIGHLIGHTS }],
-      ['faq', { heading: 'Questions', items: QUESTIONS }],
+      ['products', { layout: 'clean', heading: 'Shop all' }],
+      ['features', { layout: 'framed', heading: 'Why shop here', items: HIGHLIGHTS }],
+      ['faq', { layout: 'framed', heading: 'Questions', items: QUESTIONS }],
     ],
   },
   {
@@ -235,11 +285,11 @@ export const TEMPLATES: Template[] = [
     about: 'Light and friendly, for food and natural goods',
     theme: { accent: '#15803d', background: '#f3faf4', font: 'rounded', corners: 'round' },
     sections: (shop) => [
-      ['hero', { layout: 'center', heading: `Hello from ${shop}`, text: 'Good things, chosen for you.', button_label: 'Start shopping' }],
+      ['hero', { layout: 'grid', heading: `Hello from ${shop}`, text: 'Good things, chosen for you.', button_label: 'Start shopping' }],
       ['products', { layout: 'large', heading: 'Our products' }],
       ['features', { heading: 'Good to know', items: HIGHLIGHTS }],
       ['gallery', { heading: 'Gallery' }],
-      ['contact', { heading: 'Say hello' }],
+      ['contact', { layout: 'grid', heading: 'Say hello' }],
     ],
   },
   {
@@ -250,9 +300,9 @@ export const TEMPLATES: Template[] = [
     announcement: (shop) => `Welcome to ${shop}`,
     sections: () => [
       ['hero', { layout: 'split', heading: 'Find what you need', text: 'Browse our products and order online.', button_label: 'See products' }],
-      ['products', { layout: 'compact', heading: 'All products' }],
-      ['features', { heading: '', items: HIGHLIGHTS }],
-      ['faq', { heading: 'Common questions', items: QUESTIONS }],
+      ['products', { layout: 'framed', heading: 'All products' }],
+      ['features', { layout: 'framed', heading: '', items: HIGHLIGHTS }],
+      ['faq', { layout: 'framed', heading: 'Common questions', items: QUESTIONS }],
       ['contact', { heading: 'Need help?' }],
     ],
   },
@@ -360,6 +410,16 @@ const mix = (a: string, b: string, amount: number) => {
     .join('')}`
 }
 
+/** The accent mixed into the background, as strongly as text on it stays easy to read. */
+const tintOf = (background: string, accent: string, text: string) => {
+  for (let amount = 0.4; amount > 0; amount -= 0.05) {
+    const tint = mix(background, accent, amount)
+    const [light, dark] = [luminance(tint), luminance(text)].sort((a, b) => b - a)
+    if ((light + 0.05) / (dark + 0.05) >= 5.5) return tint
+  }
+  return background
+}
+
 /** CSS variables used by the storefront components. */
 export function themeStyle({ accent, background, font, corners }: Theme): CSSProperties {
   const text = textOn(background)
@@ -372,6 +432,8 @@ export function themeStyle({ accent, background, font, corners }: Theme): CSSPro
     '--sf-muted': mix(text, background, 0.3),
     '--sf-surface': surface,
     '--sf-border': mix(surface, text, 0.12),
+    '--sf-tint': tintOf(background, accent, text),
+    '--sf-line': `rgba(${rgb(text === DARK_TEXT ? LIGHT_TEXT : text).join(', ')}, ${text === DARK_TEXT ? 0.55 : 0.08})`,
     '--sf-accent': accent,
     '--sf-on-accent': textOn(accent),
     '--sf-radius': corner.card,

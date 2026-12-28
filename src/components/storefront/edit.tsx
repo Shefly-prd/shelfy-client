@@ -82,7 +82,7 @@ export function EditImage({ at, value, className = '' }: { at: Target; value: st
   if (!editing) return null
   return (
     <span data-edit-control="" className={`flex flex-wrap gap-2 ${className}`}>
-      <label className={`${CONTROL} focus-within:ring-2 focus-within:ring-[#2563eb]`}>
+      <label className={`${CONTROL} focus-within:ring-2 focus-within:ring-[#1665d8]`}>
         <span className="material-symbols-rounded text-[18px]" aria-hidden="true">
           add_photo_alternate
         </span>
