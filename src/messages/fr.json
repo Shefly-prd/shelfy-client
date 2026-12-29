@@ -1,0 +1,64 @@
+{
+  "language": "Choisir la langue",
+  "auth": {
+    "continueTo": "Continuer vers Shefly",
+    "loginSubtitle": "Connectez-vous ou essayez gratuitement pendant 14 jours",
+    "signupSubtitle": "Essai gratuit de 14 jours. Aucune carte requise.",
+    "claimSignIn": "Connectez-vous pour réserver l'adresse de votre boutique",
+    "email": "Adresse e-mail",
+    "emailHelp": "Nous vous enverrons un lien magique pour vous connecter sans mot de passe.",
+    "continueEmail": "Continuer avec l'e-mail",
+    "continueGoogle": "Continuer avec Google",
+    "confirmSignIn": "Confirmer l'e-mail et se connecter",
+    "confirmContinue": "Confirmer l'e-mail et continuer",
+    "or": "ou",
+    "working": "En cours…",
+    "back": "Retour",
+    "help": "Besoin d'aide ?"
+  },
+  "recent": {
+    "title": "Récent",
+    "google": "Google",
+    "email": "Lien par e-mail"
+  },
+  "claim": {
+    "title": "Réservez votre boutique",
+    "subtitle": "Choisissez l'adresse de votre boutique sur shefly.store",
+    "name": "Nom de la boutique",
+    "address": "Adresse de la boutique",
+    "checking": "Vérification de la disponibilité...",
+    "available": "{address} est disponible",
+    "unavailable": "Cette adresse n'est pas disponible",
+    "taken": "Cette adresse est déjà prise",
+    "phone": "Numéro de téléphone (facultatif)",
+    "sharedTrial": "Cette boutique partage l'essai gratuit de 14 jours commencé avec votre première boutique.",
+    "trial": "Essai gratuit de 14 jours.",
+    "noCard": "Aucune carte requise.",
+    "create": "Créer la boutique",
+    "creating": "Création de la boutique…"
+  },
+  "legal": {
+    "before": "En continuant, vous acceptez les",
+    "terms": "Conditions",
+    "and": "et la",
+    "privacy": "Politique de confidentialité",
+    "after": " de Shefly, ainsi que de recevoir des informations sur votre compte.",
+    "accept": "J'accepte les",
+    "termsFull": "Conditions générales"
+  },
+  "onboarding": {
+    "title": "Que pouvons-nous faire pour vous ?",
+    "subtitle": "Sélectionnez tout ce qui s'applique. Nous adapterons votre configuration.",
+    "sell_online": "Vendre en ligne",
+    "sell_digital": "Vendre des produits numériques",
+    "continue": "Continuer"
+  },
+  "notice": {
+    "confirmEmail": "Confirmez votre adresse e-mail pour terminer la connexion.",
+    "badLink": "Ce lien de connexion est invalide ou a expiré.",
+    "checkInbox": "Consultez votre boîte de réception pour trouver le lien de connexion.",
+    "linkFailed": "Impossible d'envoyer le lien de connexion.",
+    "createFailed": "Impossible de créer votre boutique.",
+    "signInFailed": "Connexion impossible."
+  }
+}

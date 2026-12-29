@@ -1,20 +1,20 @@
 import { AuthShell, EmailMagicLinkForm, SubdomainClaimForm } from '../components/AuthShell'
+import { useT } from 'quick-translate-sdk/react'
 import { useAuthForm } from '../lib/useAuthForm'
 
 export default function SignupPage() {
+  const t = useT()
   const auth = useAuthForm('signup')
   const isSubdomainStep = auth.step === 'subdomain'
 
   return (
     <AuthShell
-      title={isSubdomainStep ? 'Claim your storefront' : 'Continue to Shefly'}
+      title={isSubdomainStep ? t('claim.title') : t('auth.continueTo')}
       subtitle={
         isSubdomainStep
-          ? 'Choose your store address on shefly.store'
-          : 'Try free for 14 days. No card needed.'
+          ? t('claim.subtitle')
+          : t('auth.signupSubtitle')
       }
-      countryCode={auth.countryCode}
-      onCountryChange={auth.setCountryCode}
       onGoogle={auth.handleGoogle}
       loading={auth.loading}
       hideProviders={isSubdomainStep}
@@ -38,8 +38,8 @@ export default function SignupPage() {
           email={auth.email}
           onEmailChange={auth.setEmail}
           loading={auth.loading}
-          submitLabel={auth.awaitingLinkEmailConfirm ? 'Confirm email & continue' : 'Continue with email'}
-          helperText="We'll email you a magic link for password-free sign-in."
+          submitLabel={auth.awaitingLinkEmailConfirm ? t('auth.confirmContinue') : t('auth.continueEmail')}
+          helperText={t('auth.emailHelp')}
           onSubmit={auth.handleEmailSubmit}
         />
       )}

@@ -1,0 +1,64 @@
+{
+  "language": "Seleccionar idioma",
+  "auth": {
+    "continueTo": "Continuar a Shefly",
+    "loginSubtitle": "Inicia sesión o prueba gratis durante 14 días",
+    "signupSubtitle": "Prueba gratis durante 14 días. Sin tarjeta.",
+    "claimSignIn": "Inicia sesión para reservar la dirección de tu tienda",
+    "email": "Correo electrónico",
+    "emailHelp": "Te enviaremos un enlace mágico para entrar sin contraseña.",
+    "continueEmail": "Continuar con correo",
+    "continueGoogle": "Continuar con Google",
+    "confirmSignIn": "Confirmar correo e iniciar sesión",
+    "confirmContinue": "Confirmar correo y continuar",
+    "or": "o",
+    "working": "Procesando…",
+    "back": "Volver",
+    "help": "¿Necesitas ayuda?"
+  },
+  "recent": {
+    "title": "Reciente",
+    "google": "Google",
+    "email": "Enlace por correo"
+  },
+  "claim": {
+    "title": "Reserva tu tienda",
+    "subtitle": "Elige la dirección de tu tienda en shefly.store",
+    "name": "Nombre de la tienda",
+    "address": "Dirección de la tienda",
+    "checking": "Comprobando disponibilidad...",
+    "available": "{address} está disponible",
+    "unavailable": "Esta dirección no está disponible",
+    "taken": "Esta dirección ya está ocupada",
+    "phone": "Teléfono de contacto (opcional)",
+    "sharedTrial": "Esta tienda comparte la prueba gratuita de 14 días que empezó con tu primera tienda.",
+    "trial": "Prueba gratis durante 14 días.",
+    "noCard": "Sin tarjeta.",
+    "create": "Crear tienda",
+    "creating": "Creando la tienda…"
+  },
+  "legal": {
+    "before": "Al continuar, aceptas los",
+    "terms": "Términos",
+    "and": "y la",
+    "privacy": "Política de privacidad",
+    "after": " de Shefly, y recibir novedades sobre tu cuenta.",
+    "accept": "Acepto los",
+    "termsFull": "Términos y condiciones"
+  },
+  "onboarding": {
+    "title": "¿En qué podemos ayudarte?",
+    "subtitle": "Selecciona todo lo que corresponda. Adaptaremos tu configuración.",
+    "sell_online": "Vender en línea",
+    "sell_digital": "Vender productos digitales",
+    "continue": "Continuar"
+  },
+  "notice": {
+    "confirmEmail": "Confirma tu correo electrónico para terminar de iniciar sesión.",
+    "badLink": "Este enlace de acceso no es válido o ha caducado.",
+    "checkInbox": "Revisa tu correo: te hemos enviado un enlace de acceso.",
+    "linkFailed": "No se pudo enviar el enlace de acceso.",
+    "createFailed": "No se pudo crear tu tienda.",
+    "signInFailed": "No se pudo iniciar sesión."
+  }
+}

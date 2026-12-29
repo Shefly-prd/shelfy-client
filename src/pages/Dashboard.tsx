@@ -33,7 +33,8 @@ import {
   updateStore,
 } from '../lib/api'
 import { TEMPLATES } from '../lib/design'
-import { signOutUser } from '../lib/firebase'
+import { getSignInMethod, signOutUser } from '../lib/firebase'
+import { rememberLogout } from '../lib/lastSignIn'
 import { CURRENCY_NAME, formatMoney } from '../lib/money'
 import { EMPTY_PHONE, parsePhone, PhoneValue, toInternational } from '../lib/phone'
 import { matchesOrder, matchesProduct } from '../lib/search'
@@ -232,6 +233,7 @@ export default function Dashboard() {
 
   const handleLogout = async () => {
     setLoggingOut(true)
+    if (activeStore) rememberLogout(activeStore, getSignInMethod())
     try {
       await Promise.allSettled([logoutUser(), signOutUser()])
       navigate('/login', { replace: true })

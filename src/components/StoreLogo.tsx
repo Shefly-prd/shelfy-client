@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-const initialOf = (name: string) => (name.match(/[\p{L}\p{N}]/u)?.[0] || 'S').toUpperCase()
+export const initialOf = (name: string) => (name.match(/[\p{L}\p{N}]/u)?.[0] || 'S').toUpperCase()
 
 type LogoState = 'loading' | 'square' | 'wide' | 'failed'
 

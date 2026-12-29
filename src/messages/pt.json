@@ -1,0 +1,64 @@
+{
+  "language": "Selecionar idioma",
+  "auth": {
+    "continueTo": "Continuar para o Shefly",
+    "loginSubtitle": "Entre ou experimente grátis por 14 dias",
+    "signupSubtitle": "Experimente grátis por 14 dias. Sem cartão.",
+    "claimSignIn": "Entre para reservar o endereço da sua loja",
+    "email": "Endereço de e-mail",
+    "emailHelp": "Enviaremos um link mágico para entrar sem senha.",
+    "continueEmail": "Continuar com e-mail",
+    "continueGoogle": "Continuar com Google",
+    "confirmSignIn": "Confirmar e-mail e entrar",
+    "confirmContinue": "Confirmar e-mail e continuar",
+    "or": "ou",
+    "working": "Processando…",
+    "back": "Voltar",
+    "help": "Precisa de ajuda?"
+  },
+  "recent": {
+    "title": "Recente",
+    "google": "Google",
+    "email": "Link por e-mail"
+  },
+  "claim": {
+    "title": "Reserve a sua loja",
+    "subtitle": "Escolha o endereço da sua loja em shefly.store",
+    "name": "Nome da loja",
+    "address": "Endereço da loja",
+    "checking": "Verificando disponibilidade...",
+    "available": "{address} está disponível",
+    "unavailable": "Este endereço não está disponível",
+    "taken": "Este endereço já está em uso",
+    "phone": "Telefone de contato (opcional)",
+    "sharedTrial": "Esta loja compartilha o teste grátis de 14 dias iniciado com a sua primeira loja.",
+    "trial": "Experimente grátis por 14 dias.",
+    "noCard": "Sem cartão.",
+    "create": "Criar loja",
+    "creating": "Criando a loja…"
+  },
+  "legal": {
+    "before": "Ao continuar, você aceita os",
+    "terms": "Termos",
+    "and": "e a",
+    "privacy": "Política de Privacidade",
+    "after": " do Shefly, e receber atualizações sobre a sua conta.",
+    "accept": "Aceito os",
+    "termsFull": "Termos e Condições"
+  },
+  "onboarding": {
+    "title": "Como podemos ajudar você?",
+    "subtitle": "Selecione tudo o que se aplica. Vamos adaptar a sua configuração.",
+    "sell_online": "Vender online",
+    "sell_digital": "Vender produtos digitais",
+    "continue": "Continuar"
+  },
+  "notice": {
+    "confirmEmail": "Confirme o seu e-mail para concluir a entrada.",
+    "badLink": "Este link de acesso é inválido ou expirou.",
+    "checkInbox": "Verifique o seu e-mail: enviamos um link de acesso.",
+    "linkFailed": "Não foi possível enviar o link de acesso.",
+    "createFailed": "Não foi possível criar a sua loja.",
+    "signInFailed": "Não foi possível entrar."
+  }
+}

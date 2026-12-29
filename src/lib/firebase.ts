@@ -106,6 +106,12 @@ export async function signInWithGoogle() {
 
 export const getAuthToken = async () => (auth.currentUser ? auth.currentUser.getIdToken() : null)
 export const getCurrentUser = () => auth.currentUser
+/** How this account signs in, as far as Firebase knows. Email links count as 'password' there. */
+export const getSignInMethod = () => {
+  const providers = auth.currentUser?.providerData.map((p) => p.providerId) ?? []
+  if (providers.includes('google.com')) return 'google'
+  return providers.includes('password') ? 'email' : null
+}
 export const signOutUser = async () => {
   await signOut(auth)
 }

@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AuthLanguage } from './components/AuthLanguage'
 import { onLandingHost, onSellerHost, sellerUrl } from './lib/site'
 import { Toaster } from './lib/toast'
 import LandingPage from './pages/LandingPage'
@@ -43,10 +44,12 @@ export default function SellerApp() {
         <Route path="/" element={onSellerHost ? <SellerHome /> : <LandingPage />} />
         <Route path="/terms" element={<LegalPage page="terms" />} />
         <Route path="/privacy" element={<LegalPage page="privacy" />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/signup" element={<SignupPage />} />
-        <Route path="/onboarding" element={<OnboardingPage />} />
-        <Route path="/claim-domain" element={<ClaimDomainPage />} />
+        <Route element={<AuthLanguage />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
+          <Route path="/onboarding" element={<OnboardingPage />} />
+          <Route path="/claim-domain" element={<ClaimDomainPage />} />
+        </Route>
         <Route path="/dashboard" element={<Dashboard />} />
         {/* Shown in a frame by the store editor. */}
         <Route path="/design-preview" element={<DesignPreviewPage />} />

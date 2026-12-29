@@ -7,6 +7,9 @@ const host = window.location.hostname
 export const onLandingHost = host === 'shefly.store' || host === 'www.shefly.store'
 /** account.shefly.store shows only the seller app. dash.shefly.store is its older address. */
 export const onSellerHost = host === 'account.shefly.store' || host === 'dash.shefly.store'
+/** admin.shefly.store shows only the platform admin page. Locally it is at /admin. */
+export const onAdminHost =
+  host === 'admin.shefly.store' || (!onLandingHost && !onSellerHost && window.location.pathname === '/admin')
 // Anywhere else (local development, Vercel previews) has both, linked by plain paths.
 
 /** A link to the seller app, e.g. sellerUrl('/login'). */

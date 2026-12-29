@@ -1,6 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import './index.css'
+import { onAdminHost } from './lib/site'
 
 // The Worker adds this tag when the page is served on a shop's subdomain or custom domain (backend/src/lib/assets.ts).
 const onShopHost = document.querySelector('meta[name="shefly-app"]')?.getAttribute('content') === 'storefront'
@@ -28,10 +29,12 @@ const showLoadError = () => {
   document.getElementById('root')!.replaceChildren(box)
 }
 
-// Loaded separately so shoppers don't download the dashboard. Keep these as two statements: in one
-// conditional expression, Vite preloads both.
+// Loaded separately so shoppers don't download the dashboard. Keep these as separate statements: in one
+// conditional expression, Vite preloads them all.
 if (onShopHost) {
   void import('./ShopApp').then(render).catch(showLoadError)
+} else if (onAdminHost) {
+  void import('./admin/AdminApp').then(render).catch(showLoadError)
 } else {
   void import('./SellerApp').then(render).catch(showLoadError)
 }

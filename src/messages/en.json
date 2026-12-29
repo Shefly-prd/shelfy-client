@@ -1,0 +1,64 @@
+{
+  "language": "Select language",
+  "auth": {
+    "continueTo": "Continue to Shefly",
+    "loginSubtitle": "Sign in, or try free for 14 days",
+    "signupSubtitle": "Try free for 14 days. No card needed.",
+    "claimSignIn": "Sign in to claim your store address",
+    "email": "Email address",
+    "emailHelp": "We'll email you a magic link for password-free sign-in.",
+    "continueEmail": "Continue with email",
+    "continueGoogle": "Continue with Google",
+    "confirmSignIn": "Confirm email & sign in",
+    "confirmContinue": "Confirm email & continue",
+    "or": "or",
+    "working": "Working…",
+    "back": "Go back",
+    "help": "Need Help?"
+  },
+  "recent": {
+    "title": "Recent",
+    "google": "Google",
+    "email": "Email link"
+  },
+  "claim": {
+    "title": "Claim your storefront",
+    "subtitle": "Choose your store address on shefly.store",
+    "name": "Store name",
+    "address": "Storefront address",
+    "checking": "Checking availability...",
+    "available": "{address} is available",
+    "unavailable": "This subdomain is not available",
+    "taken": "This subdomain is already taken",
+    "phone": "Contact phone number (optional)",
+    "sharedTrial": "This shop shares the 14-day free trial that started with your first shop.",
+    "trial": "Try free for 14 days.",
+    "noCard": "No card needed.",
+    "create": "Create storefront",
+    "creating": "Creating storefront…"
+  },
+  "legal": {
+    "before": "By continuing, you agree to Shefly's",
+    "terms": "Terms",
+    "and": "and",
+    "privacy": "Privacy Policy",
+    "after": ", and to receive account updates from Shefly.",
+    "accept": "I accept the",
+    "termsFull": "Terms and Conditions"
+  },
+  "onboarding": {
+    "title": "What can we help you do?",
+    "subtitle": "Select all that apply. We'll tailor your setup.",
+    "sell_online": "Sell online",
+    "sell_digital": "Sell digital products",
+    "continue": "Continue"
+  },
+  "notice": {
+    "confirmEmail": "Confirm your email address to finish signing in.",
+    "badLink": "This sign-in link is invalid or expired.",
+    "checkInbox": "Check your inbox for a magic sign-in link.",
+    "linkFailed": "Unable to send the sign-in link.",
+    "createFailed": "Unable to create your storefront.",
+    "signInFailed": "Unable to sign in."
+  }
+}

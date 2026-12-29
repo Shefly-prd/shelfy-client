@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useT } from 'quick-translate-sdk/react'
 import { checkSubdomain, createSession, createStore, getCurrentUser } from './api'
 import {
   completeEmailSignInLink,
@@ -8,6 +9,7 @@ import {
   sendEmailSignInLink,
   signInWithGoogle,
 } from './firebase'
+import { rememberSignIn, type SignInMethod } from './lastSignIn'
 import { EMPTY_PHONE, PhoneValue, toInternational } from './phone'
 import { TERMS_VERSION } from './site'
 import { slugifyStoreName } from './storeName'
@@ -39,12 +41,12 @@ function getPendingPlan(): TrialPlan {
 
 export function useAuthForm(mode: 'login' | 'signup' | 'claim') {
   const navigate = useNavigate()
+  const t = useT()
   const linkHandledRef = useRef(false)
   const subdomainEditedRef = useRef(false)
   const hasStoresRef = useRef(false)
 
   const [step, setStep] = useState<'auth' | 'subdomain'>('auth')
-  const [countryCode, setCountryCode] = useState('NG')
   const [email, setEmail] = useState(() => getStoredSignInEmail())
   const [loading, setLoading] = useState(false)
   const [awaitingLinkEmailConfirm, setAwaitingLinkEmailConfirm] = useState(false)
@@ -57,8 +59,9 @@ export function useAuthForm(mode: 'login' | 'signup' | 'claim') {
   const [availability, setAvailability] = useState<'checking' | 'available' | 'unavailable' | null>(null)
   const [availabilityReason, setAvailabilityReason] = useState('')
 
-  const completeSession = async (idToken: string, name?: string | null) => {
+  const completeSession = async (method: SignInMethod, idToken: string, name?: string | null) => {
     await createSession(idToken, name || undefined)
+    rememberSignIn(method)
     const me = await getCurrentUser()
     hasStoresRef.current = me.stores.length > 0
     // Claiming is how an existing seller adds another shop, so only login/signup skip ahead.
@@ -75,7 +78,7 @@ export function useAuthForm(mode: 'login' | 'signup' | 'claim') {
     const storedEmail = getStoredSignInEmail()
     if (!storedEmail) {
       setAwaitingLinkEmailConfirm(true)
-      toast.success('Confirm your email address to finish signing in.', 12000)
+      toast.success(t('notice.confirmEmail'), 12000)
       return
     }
 
@@ -84,9 +87,9 @@ export function useAuthForm(mode: 'login' | 'signup' | 'claim') {
       setLoading(true)
       try {
         const identity = await completeEmailSignInLink(storedEmail)
-        await completeSession(identity.idToken, identity.name)
+        await completeSession('email', identity.idToken, identity.name)
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : 'This sign-in link is invalid or expired.')
+        toast.error(err instanceof Error ? err.message : t('notice.badLink'))
       } finally {
         setLoading(false)
       }
@@ -135,7 +138,7 @@ export function useAuthForm(mode: 'login' | 'signup' | 'claim') {
           setAvailabilityReason('')
         } else {
           setAvailability('unavailable')
-          setAvailabilityReason(res.reason || 'This subdomain is already taken')
+          setAvailabilityReason(res.reason || t('claim.taken'))
         }
       } catch {
         setAvailability(null)
@@ -143,7 +146,7 @@ export function useAuthForm(mode: 'login' | 'signup' | 'claim') {
     }, 300)
 
     return () => clearTimeout(timer)
-  }, [step, subdomain])
+  }, [step, subdomain, t])
 
   const handleStoreNameChange = (value: string) => {
     setStoreName(value)
@@ -163,14 +166,14 @@ export function useAuthForm(mode: 'login' | 'signup' | 'claim') {
     try {
       if (isEmailSignInLink()) {
         const identity = await completeEmailSignInLink(email)
-        await completeSession(identity.idToken, identity.name)
+        await completeSession('email', identity.idToken, identity.name)
         return
       }
       const continuePath = { login: '/login', signup: '/signup', claim: '/claim-domain' }[mode]
       await sendEmailSignInLink(email, continuePath)
-      toast.success('Check your inbox for a magic sign-in link.', 12000)
+      toast.success(t('notice.checkInbox'), 12000)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Unable to send the sign-in link.')
+      toast.error(err instanceof Error ? err.message : t('notice.linkFailed'))
     } finally {
       setLoading(false)
     }
@@ -193,7 +196,7 @@ export function useAuthForm(mode: 'login' | 'signup' | 'claim') {
       if (hasStoresRef.current) navigate('/dashboard', { replace: true, state: { storeId: store.id } })
       else navigate('/onboarding', { replace: true })
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Unable to create your storefront.')
+      toast.error(err instanceof Error ? err.message : t('notice.createFailed'))
     } finally {
       setLoading(false)
     }
@@ -203,9 +206,9 @@ export function useAuthForm(mode: 'login' | 'signup' | 'claim') {
     setLoading(true)
     try {
       const identity = await signInWithGoogle()
-      await completeSession(identity.idToken, identity.name)
+      await completeSession('google', identity.idToken, identity.name)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Unable to sign in.')
+      toast.error(err instanceof Error ? err.message : t('notice.signInFailed'))
     } finally {
       setLoading(false)
     }
@@ -213,8 +216,6 @@ export function useAuthForm(mode: 'login' | 'signup' | 'claim') {
 
   return {
     step,
-    countryCode,
-    setCountryCode,
     email,
     setEmail,
     loading,

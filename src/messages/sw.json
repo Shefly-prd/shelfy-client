@@ -1,0 +1,64 @@
+{
+  "language": "Chagua lugha",
+  "auth": {
+    "continueTo": "Endelea kwenye Shefly",
+    "loginSubtitle": "Ingia, au jaribu bila malipo kwa siku 14",
+    "signupSubtitle": "Jaribu bila malipo kwa siku 14. Huhitaji kadi.",
+    "claimSignIn": "Ingia ili uchukue anwani ya duka lako",
+    "email": "Anwani ya barua pepe",
+    "emailHelp": "Tutakutumia kiungo cha kuingia bila nenosiri.",
+    "continueEmail": "Endelea kwa barua pepe",
+    "continueGoogle": "Endelea na Google",
+    "confirmSignIn": "Thibitisha barua pepe na uingie",
+    "confirmContinue": "Thibitisha barua pepe na uendelee",
+    "or": "au",
+    "working": "Inashughulikia…",
+    "back": "Rudi nyuma",
+    "help": "Unahitaji msaada?"
+  },
+  "recent": {
+    "title": "Hivi karibuni",
+    "google": "Google",
+    "email": "Kiungo cha barua pepe"
+  },
+  "claim": {
+    "title": "Chukua duka lako",
+    "subtitle": "Chagua anwani ya duka lako kwenye shefly.store",
+    "name": "Jina la duka",
+    "address": "Anwani ya duka",
+    "checking": "Inaangalia upatikanaji...",
+    "available": "{address} inapatikana",
+    "unavailable": "Anwani hii haipatikani",
+    "taken": "Anwani hii tayari imechukuliwa",
+    "phone": "Nambari ya simu (si lazima)",
+    "sharedTrial": "Duka hili linatumia jaribio la siku 14 bila malipo lililoanza na duka lako la kwanza.",
+    "trial": "Jaribu bila malipo kwa siku 14.",
+    "noCard": "Huhitaji kadi.",
+    "create": "Fungua duka",
+    "creating": "Inafungua duka…"
+  },
+  "legal": {
+    "before": "Kwa kuendelea, unakubali",
+    "terms": "Masharti",
+    "and": "na",
+    "privacy": "Sera ya Faragha",
+    "after": " ya Shefly, na kupokea taarifa za akaunti yako.",
+    "accept": "Ninakubali",
+    "termsFull": "Sheria na Masharti"
+  },
+  "onboarding": {
+    "title": "Tukusaidie kufanya nini?",
+    "subtitle": "Chagua yote yanayokuhusu. Tutaandaa mipangilio yako.",
+    "sell_online": "Kuuza mtandaoni",
+    "sell_digital": "Kuuza bidhaa za kidijitali",
+    "continue": "Endelea"
+  },
+  "notice": {
+    "confirmEmail": "Thibitisha barua pepe yako ili ukamilishe kuingia.",
+    "badLink": "Kiungo hiki cha kuingia si sahihi au kimeisha muda.",
+    "checkInbox": "Angalia barua pepe yako upate kiungo cha kuingia.",
+    "linkFailed": "Imeshindwa kutuma kiungo cha kuingia.",
+    "createFailed": "Imeshindwa kufungua duka lako.",
+    "signInFailed": "Imeshindwa kuingia."
+  }
+}

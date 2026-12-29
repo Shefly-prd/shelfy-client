@@ -150,6 +150,30 @@ body {
   }
 }
 
+/* Language selector on the sign-in pages: always light, and opens leftwards from the right edge */
+.auth-language.qt-root {
+  --qt-bg: #fff;
+  --qt-fg: #181818;
+  --qt-muted: #666;
+  --qt-border: #dcdcdc;
+  --qt-active: #f1f1f1;
+  --qt-accent: #181818;
+  --qt-radius: 4px;
+  font-size: 12px;
+}
+.auth-language .qt-panel {
+  inset-inline: auto 0;
+  min-width: 14rem;
+}
+@media (max-width: 1023px), (pointer: coarse) {
+  .auth-language.qt-root {
+    --qt-row: 44px;
+  }
+  .auth-language .qt-trigger {
+    min-height: 44px;
+  }
+}
+
 /* Swipeable strips */
 .no-scrollbar {
   scrollbar-width: none;
