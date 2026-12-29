@@ -1,7 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import './index.css'
-import { onAdminHost } from './lib/site'
+import { onAdminHost } from './admin/host'
 
 // The Worker adds this tag when the page is served on a shop's subdomain or custom domain (backend/src/lib/assets.ts).
 const onShopHost = document.querySelector('meta[name="shefly-app"]')?.getAttribute('content') === 'storefront'

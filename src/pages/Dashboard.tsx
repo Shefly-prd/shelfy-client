@@ -4,7 +4,6 @@ import Avatar from 'boring-avatars'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AnalyticsPage } from '../analytics/AnalyticsPage'
 import { ConfirmDialog } from '../components/ConfirmDialog'
-import { GlyphName, PixelGlyph } from '../components/LandingParts'
 import { DashboardSearch, SearchPage } from '../components/DashboardSearch'
 import { DomainSettings } from '../components/DomainSettings'
 import { LoadFailed } from '../components/LoadFailed'
@@ -14,6 +13,7 @@ import { PhoneInput } from '../components/PhoneInput'
 import { ProductEditor } from '../components/ProductEditor'
 import { Select } from '../components/Select'
 import { SkeletonImage } from '../components/SkeletonImage'
+import { StatCard } from '../components/StatCard'
 import { StoreDesigner } from '../components/StoreDesigner'
 import {
   ApiResponseError,
@@ -1427,21 +1427,6 @@ export default function Dashboard() {
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
-    </div>
-  )
-}
-
-/** One number on the home page, lifted out of its ruled frame. */
-function StatCard({ glyph, color, label, value }: { glyph: GlyphName; color: string; label: string; value: number }) {
-  return (
-    <div className="border-b border-r border-[#e9e9e9] p-1.5">
-      <div className="flex h-full items-end justify-between gap-4 rounded-[10px] bg-white p-5 shadow-[0_1px_2px_rgba(24,24,24,0.06),0_16px_28px_-14px_rgba(24,24,24,0.16)]">
-        <div>
-          <p className="text-[13px] text-[#626262]">{label}</p>
-          <p className="mt-4 text-[40px] font-medium leading-none tracking-[-0.03em]">{value}</p>
-        </div>
-        <PixelGlyph name={glyph} className={`h-9 w-9 self-start ${color}`} />
-      </div>
     </div>
   )
 }
