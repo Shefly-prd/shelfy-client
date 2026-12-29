@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { FormEvent, useState } from 'react'
-import { connectMoneyMoves, disconnectMoneyMoves, MoneyMovesAccount, StoreSummary } from '../lib/api'
+import { connectMoneyMoves, disconnectMoneyMoves, MoneyMovesAccount, StoreSummary, switchMoneyMoves } from '../lib/api'
 import { ignoreToasts, toast } from '../lib/toast'
 import { DASHBOARD_BUTTON } from '../components/ui'
 import { MoneyMovesWebhook } from './MoneyMovesWebhook'
@@ -9,19 +9,35 @@ const SECONDARY_BUTTON =
   'tap inline-flex items-center justify-center rounded-[4px] border border-neutral-300 bg-white hover:bg-neutral-50 text-xs font-semibold text-neutral-800 transition disabled:opacity-50'
 
 /** The Money Moves option's rows: the account's key, then its webhook. */
-export function MoneyMovesKey({ store, onSaved }: { store: StoreSummary; onSaved: (store: StoreSummary) => void }) {
+export function MoneyMovesKey({
+  store,
+  open,
+  onOpenChange,
+  onSaved,
+}: {
+  store: StoreSummary
+  /** 'switch-on' when the seller opened it with the switch, so saving a key also turns Money Moves on. */
+  open: 'add' | 'switch-on' | null
+  onOpenChange: (open: 'add' | null) => void
+  onSaved: (store: StoreSummary) => void
+}) {
   const account = store.payments.moneymoves ?? null
-  const [open, setOpen] = useState(false)
   const [key, setKey] = useState('')
   const [busy, setBusy] = useState<'save' | 'remove' | null>(null)
 
-  const run = async (action: 'save' | 'remove', request: Promise<{ moneymoves: MoneyMovesAccount | null }>, message: string) => {
+  const run = async (action: 'save' | 'remove', request: Promise<{ moneymoves: MoneyMovesAccount | null }>) => {
     setBusy(action)
     try {
       const { moneymoves } = await request
       onSaved({ ...store, payments: { ...store.payments, moneymoves } })
-      toast.success(message)
-      setOpen(false)
+      toast.success(
+        !moneymoves
+          ? 'Money Moves removed. You arrange payment on WhatsApp again.'
+          : moneymoves.on === false
+            ? 'Key saved. Turn Money Moves on when you’re ready.'
+            : 'Money Moves connected. Customers can pay at checkout.',
+      )
+      onOpenChange(null)
       setKey('')
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Unable to save your Money Moves key.')
@@ -32,7 +48,9 @@ export function MoneyMovesKey({ store, onSaved }: { store: StoreSummary; onSaved
 
   const handleSave = (event: FormEvent) => {
     event.preventDefault()
-    void run('save', connectMoneyMoves(store.id, key.trim()), 'Money Moves connected.')
+    const switchOn = open === 'switch-on'
+    const saved = connectMoneyMoves(store.id, key.trim()).then((res) => (switchOn ? switchMoneyMoves(store.id, true) : res))
+    void run('save', saved)
   }
 
   return (
@@ -50,7 +68,7 @@ export function MoneyMovesKey({ store, onSaved }: { store: StoreSummary; onSaved
             <p className="mt-0.5 text-xs font-medium text-amber-800">Test key: no real money. Use a live key to get paid.</p>
           )}
         </div>
-        <button type="button" onClick={() => setOpen(true)} className={`${SECONDARY_BUTTON} shrink-0 px-3 py-1.5`}>
+        <button type="button" onClick={() => onOpenChange('add')} className={`${SECONDARY_BUTTON} shrink-0 px-3 py-1.5`}>
           {account ? 'Change key' : 'Add key'}
         </button>
       </div>
@@ -58,9 +76,9 @@ export function MoneyMovesKey({ store, onSaved }: { store: StoreSummary; onSaved
       {account && <MoneyMovesWebhook store={store} account={account} onSaved={onSaved} />}
 
       <Dialog.Root
-        open={open}
+        open={open !== null}
         onOpenChange={(next) => {
-          setOpen(next)
+          onOpenChange(next ? 'add' : null)
           if (!next) setKey('')
         }}
       >
@@ -98,7 +116,7 @@ export function MoneyMovesKey({ store, onSaved }: { store: StoreSummary; onSaved
                     type="button"
                     disabled={!!busy}
                     onClick={() =>
-                      void run('remove', disconnectMoneyMoves(store.id), 'Money Moves removed. You arrange payment on WhatsApp again.')
+                      void run('remove', disconnectMoneyMoves(store.id))
                     }
                     className={`${SECONDARY_BUTTON} mr-auto px-4 py-2`}
                   >

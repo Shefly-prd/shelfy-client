@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { FormEvent, ReactNode, useState } from 'react'
-import { StoreSummary, updatePayments } from '../lib/api'
+import { StoreSummary, switchMoneyMoves, updatePayments } from '../lib/api'
 import { MoneyMovesKey } from '../payments/MoneyMovesKey'
 import { Currency, CURRENCY_NAME } from '../lib/money'
 import { MONEY_MOVES_URL } from '../lib/site'
@@ -19,7 +19,7 @@ interface PaymentOptionsProps {
 }
 
 /**
- * The dashboard's Payment options page. One option is on at a time, and it sets the shop's currency.
+ * The dashboard's Payment options page. The options that are on set the shop's currency.
  * Render with key={store.id}.
  */
 export function PaymentOptions({ store, priced, onSaved }: PaymentOptionsProps) {
@@ -29,6 +29,8 @@ export function PaymentOptions({ store, priced, onSaved }: PaymentOptionsProps) 
   const [address, setAddress] = useState('')
   const [saving, setSaving] = useState(false)
   const moneyMoves = store.payments.moneymoves
+  const moneyMovesOn = !!moneyMoves && moneyMoves.on !== false
+  const [keyOpen, setKeyOpen] = useState<'add' | 'switch-on' | null>(null)
   const testnet = network === 'testnet'
   // USDC can't be turned on for now. A shop already selling in it keeps its controls.
   const usdcSoon = store.currency !== 'USDC'
@@ -54,7 +56,21 @@ export function PaymentOptions({ store, priced, onSaved }: PaymentOptionsProps) 
     setEditing(true)
   }
 
-  // Exactly one option is always on, so flipping either switch means moving to the other one.
+  const handleMoneyMoves = async () => {
+    if (!moneyMoves) return setKeyOpen('switch-on')
+    setSaving(true)
+    try {
+      const { moneymoves } = await switchMoneyMoves(store.id, !moneyMovesOn)
+      onSaved({ ...store, payments: { ...store.payments, moneymoves } })
+      toast.success(moneyMovesOn ? 'Money Moves is off. You arrange payment on WhatsApp.' : 'Money Moves is on. Customers can pay at checkout.')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Unable to save your payment options.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // For shops in USDC: flipping either switch means moving to the other currency.
   const handleToggle = () => {
     if (other === 'USDC' && !wallet) openEditor()
     else setSwitchTo(other)
@@ -107,16 +123,16 @@ export function PaymentOptions({ store, priced, onSaved }: PaymentOptionsProps) 
           logo={<NairaLogo />}
           name="Money Moves"
           description={
-            moneyMoves
+            moneyMovesOn
               ? 'Prices in ₦, paid at checkout straight to your Money Moves account.'
-              : 'Prices in ₦. Add your key so customers can pay at checkout. Until then, you arrange payment on WhatsApp.'
+              : 'Prices in ₦. Turn this on so customers can pay at checkout. Until then, you arrange payment on WhatsApp.'
           }
-          on={store.currency === 'NGN'}
+          on={usdcSoon && moneyMovesOn}
           disabled={saving}
-          onToggle={usdcSoon ? undefined : handleToggle}
+          onToggle={usdcSoon ? () => void handleMoneyMoves() : handleToggle}
           link={{ href: MONEY_MOVES_URL, label: 'Visit the Money Moves website' }}
         >
-          <MoneyMovesKey store={store} onSaved={onSaved} />
+          <MoneyMovesKey store={store} open={keyOpen} onOpenChange={setKeyOpen} onSaved={onSaved} />
         </OptionCard>
         <OptionCard
           logo={<UsdcLogo />}

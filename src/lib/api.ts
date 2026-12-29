@@ -111,6 +111,8 @@ export interface StorePlan {
 
 /** The seller's own Money Moves account. `failing` = Money Moves refuses the saved key. */
 export interface MoneyMovesAccount {
+  /** The seller's switch. Missing until the API has been updated, which counts as on. */
+  on?: boolean
   name: string
   mode: 'test' | 'live'
   failing: boolean
@@ -225,6 +227,13 @@ export const connectMoneyMoves = async (storeId: string, key: string) => {
   return apiFetch(`/stores/${storeId}/payments/moneymoves`, {
     method: 'PUT',
     body: JSON.stringify({ key }),
+  }) as Promise<{ moneymoves: MoneyMovesAccount }>;
+};
+
+export const switchMoneyMoves = async (storeId: string, on: boolean) => {
+  return apiFetch(`/stores/${storeId}/payments/moneymoves`, {
+    method: 'PATCH',
+    body: JSON.stringify({ on }),
   }) as Promise<{ moneymoves: MoneyMovesAccount }>;
 };
 
