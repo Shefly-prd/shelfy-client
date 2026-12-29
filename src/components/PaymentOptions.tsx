@@ -3,6 +3,7 @@ import { FormEvent, ReactNode, useState } from 'react'
 import { StoreSummary, updatePayments } from '../lib/api'
 import { MoneyMovesKey } from '../payments/MoneyMovesKey'
 import { Currency, CURRENCY_NAME } from '../lib/money'
+import { MONEY_MOVES_URL } from '../lib/site'
 import { ignoreToasts, toast } from '../lib/toast'
 import { Switch } from './Switch'
 import { DASHBOARD_BUTTON } from './ui'
@@ -29,6 +30,8 @@ export function PaymentOptions({ store, priced, onSaved }: PaymentOptionsProps) 
   const [saving, setSaving] = useState(false)
   const moneyMoves = store.payments.moneymoves
   const testnet = network === 'testnet'
+  // USDC can't be turned on for now. A shop already selling in it keeps its controls.
+  const usdcSoon = store.currency !== 'USDC'
   const other: Currency = store.currency === 'USDC' ? 'NGN' : 'USDC'
 
   const save = async (currency: Currency, stellarAddress: string | null, message: string) => {
@@ -93,8 +96,9 @@ export function PaymentOptions({ store, priced, onSaved }: PaymentOptionsProps) 
       <div>
         <h1 className="text-2xl font-semibold tracking-[-0.03em] text-[#181818]">Payment options</h1>
         <p className="mt-1 text-xs text-[#626262]">
-          Choose how customers pay {store.name}. It also sets the currency of your prices, so one option is on at a
-          time.
+          {usdcSoon
+            ? `How customers pay ${store.name}. More ways to pay are coming soon.`
+            : `Choose how customers pay ${store.name}. It also sets the currency of your prices, so one option is on at a time.`}
         </p>
       </div>
 
@@ -109,7 +113,8 @@ export function PaymentOptions({ store, priced, onSaved }: PaymentOptionsProps) 
           }
           on={store.currency === 'NGN'}
           disabled={saving}
-          onToggle={handleToggle}
+          onToggle={usdcSoon ? undefined : handleToggle}
+          link={{ href: MONEY_MOVES_URL, label: 'Visit the Money Moves website' }}
         >
           <MoneyMovesKey store={store} onSaved={onSaved} />
         </OptionCard>
@@ -117,15 +122,18 @@ export function PaymentOptions({ store, priced, onSaved }: PaymentOptionsProps) 
           logo={<UsdcLogo />}
           name="USDC on Stellar"
           description={
-            testnet
+            usdcSoon
+              ? 'Prices in USDC, paid at checkout straight to your wallet.'
+              : testnet
               ? 'Prices in USDC, paid at checkout. Test network only: no real money.'
               : 'Prices in USDC, paid at checkout straight to your wallet.'
           }
           on={store.currency === 'USDC'}
+          soon={usdcSoon}
           disabled={saving}
-          onToggle={handleToggle}
+          onToggle={usdcSoon ? undefined : handleToggle}
         >
-          <div className="flex items-center justify-between gap-3 border-t border-[#e9e9e9] px-4 py-3 sm:px-5">
+          {!usdcSoon && <div className="flex items-center justify-between gap-3 border-t border-[#e9e9e9] px-4 py-3 sm:px-5">
             <div className="min-w-0">
               <p className="text-xs text-[#626262]">Payout wallet</p>
               {wallet ? (
@@ -159,7 +167,7 @@ export function PaymentOptions({ store, priced, onSaved }: PaymentOptionsProps) 
             >
               {wallet ? 'Edit' : 'Add wallet'}
             </button>
-          </div>
+          </div>}
         </OptionCard>
       </ul>
 
@@ -249,16 +257,21 @@ function OptionCard({
   name,
   description,
   on,
+  soon,
   disabled,
   onToggle,
+  link,
   children,
 }: {
   logo: ReactNode
   name: string
   description: string
   on: boolean
+  soon?: boolean
   disabled: boolean
-  onToggle: () => void
+  /** Left out when the option can't be switched. */
+  onToggle?: () => void
+  link?: { href: string; label: string }
   children?: ReactNode
 }) {
   return (
@@ -273,12 +286,22 @@ function OptionCard({
                 on ? 'bg-[#cdfee1] text-[#0c5132]' : 'bg-neutral-200 text-neutral-700'
               }`}
             >
-              {on ? 'On' : 'Off'}
+              {soon ? 'Coming soon' : on ? 'On' : 'Off'}
             </span>
           </div>
           <p className="mt-0.5 text-xs text-[#626262]">{description}</p>
+          {link && (
+            <a
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-1 inline-block text-xs font-semibold text-neutral-900 underline underline-offset-2"
+            >
+              {link.label}
+            </a>
+          )}
         </div>
-        <Switch checked={on} label={`Accept ${name}`} disabled={disabled} onChange={onToggle} />
+        {onToggle && <Switch checked={on} label={`Accept ${name}`} disabled={disabled} onChange={onToggle} />}
       </div>
       {children}
     </li>

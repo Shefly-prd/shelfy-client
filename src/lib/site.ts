@@ -19,4 +19,5 @@ export const TERMS_VERSION = '2026-12-28'
 
 /** Where "Need help?" goes. */
 export const SUPPORT_HANDLE = '@AkpanSunday193'
+export const MONEY_MOVES_URL = 'https://usemoneymoves.xyz'
 export const SUPPORT_URL = 'https://x.com/AkpanSunday193'
