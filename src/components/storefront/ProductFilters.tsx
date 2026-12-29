@@ -11,10 +11,7 @@ export interface ProductFilter {
 
 export const NO_FILTER: ProductFilter = { query: '', type: 'all', inStock: false, sort: 'featured' }
 
-/** A shop with only a few things to buy shows them all at a glance. */
-const MIN_PRODUCTS = 4
-
-export const canFilter = (products: PublicProduct[]) => products.length >= MIN_PRODUCTS
+export const canFilter = (products: PublicProduct[]) => products.length > 0
 
 /** Sorting alone hides nothing, so it doesn't count. */
 export const isFiltering = (f: ProductFilter) => !!f.query.trim() || f.type !== 'all' || f.inStock
