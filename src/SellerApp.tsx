@@ -51,7 +51,7 @@ export default function SellerApp() {
           <Route path="/login" element={LOGIN_OPEN ? <LoginPage /> : <Navigate to="/waitlist" replace />} />
           <Route path="/signup" element={SIGNUP_OPEN ? <SignupPage /> : <Navigate to="/waitlist" replace />} />
           <Route path="/onboarding" element={<OnboardingPage />} />
-          <Route path="/claim-domain" element={<ClaimDomainPage />} />
+          <Route path="/claim-domain" element={SIGNUP_OPEN ? <ClaimDomainPage /> : <Navigate to="/waitlist" replace />} />
         </Route>
         <Route path="/dashboard" element={<Dashboard />} />
         {/* Shown in a frame by the store editor. */}

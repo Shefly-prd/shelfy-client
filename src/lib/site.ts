@@ -20,7 +20,7 @@ export const TERMS_VERSION = '2026-12-28'
 /** False: login buttons say "Coming soon", and /login goes to the waitlist. */
 export const LOGIN_OPEN: boolean = false
 
-/** False: sign-up buttons and /signup go to the waitlist. The backend has its own SIGNUP_OPEN in wrangler.toml. */
+/** False: sign-up buttons, /signup and /claim-domain go to the waitlist. The backend has its own SIGNUP_OPEN in wrangler.toml. */
 export const SIGNUP_OPEN: boolean = false
 
 /** Where "Need help?" goes. */
