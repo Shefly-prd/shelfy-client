@@ -19,7 +19,7 @@ import {
   SharePreview,
   StorefrontPreview,
 } from '../components/LandingPreviews'
-import { sellerUrl, SUPPORT_URL } from '../lib/site'
+import { LOGIN_OPEN, sellerUrl, SIGNUP_OPEN, SUPPORT_URL } from '../lib/site'
 import { slugifyStoreName } from '../lib/storeName'
 
 // Keep these in step with backend/src/pricing/plans.ts.
@@ -201,10 +201,27 @@ const BUTTON = `inline-flex h-12 items-center justify-center whitespace-nowrap r
 const PRIMARY = `${BUTTON} bg-[#181818] text-white hover:bg-[#363636]`
 const SECONDARY = `${BUTTON} border border-[#181818] bg-white hover:bg-[#f1f1f1]`
 
+const START_URL = SIGNUP_OPEN ? sellerUrl('/signup') : '/waitlist'
+
 function StartLink({ className = PRIMARY, children = 'Start free trial', plan }: { className?: string; children?: ReactNode; plan?: 'starter' | 'pro' }) {
   return (
-    <Link to={sellerUrl(plan ? `/signup?plan=${plan}` : '/signup')} className={className}>
+    <Link to={plan && SIGNUP_OPEN ? `${START_URL}?plan=${plan}` : START_URL} className={className}>
       {children}
+    </Link>
+  )
+}
+
+function LoginLink({ className }: { className: string }) {
+  if (!LOGIN_OPEN) {
+    return (
+      <button type="button" disabled className={`${className} pointer-events-none text-[#626262]`}>
+        Coming soon
+      </button>
+    )
+  }
+  return (
+    <Link to={sellerUrl('/login')} className={className}>
+      Log in
     </Link>
   )
 }
@@ -230,14 +247,14 @@ function Bullets({ items, className = '' }: { items: string[]; className?: strin
   )
 }
 
-/** Starts sign-up with the shop's name filled in. A plain form, because sign-up can be on another host. */
+/** Starts sign-up (or the waitlist) with the shop's name filled in. A plain form, because sign-up can be on another host. */
 function ClaimBox() {
   const [name, setName] = useState('')
   const slug = slugifyStoreName(name)
 
   return (
     <form
-      action={sellerUrl('/signup')}
+      action={START_URL}
       className="mx-auto w-full max-w-[560px] rounded-[14px] bg-white/40 p-2 text-left shadow-[0_20px_36px_-18px_rgba(24,24,24,0.3)]"
     >
       <div className="overflow-hidden rounded-[10px] bg-white">
@@ -289,9 +306,7 @@ function Header() {
         </nav>
 
         <div className="flex items-center gap-2 justify-self-end sm:gap-5">
-          <Link to={sellerUrl('/login')} className={`${link} hidden sm:block`}>
-            Log in
-          </Link>
+          <LoginLink className={`${link} hidden sm:block`} />
           <StartLink
             className={`inline-flex h-11 items-center whitespace-nowrap rounded-[4px] bg-[#181818] px-4 text-[15px] text-white transition-colors hover:bg-[#363636] ${FOCUS}`}
           />
@@ -321,9 +336,7 @@ function Header() {
               {item.label}
             </a>
           ))}
-          <Link to={sellerUrl('/login')} className={`block py-4 ${FOCUS}`}>
-            Log in
-          </Link>
+          <LoginLink className={`block w-full py-4 text-left ${FOCUS}`} />
         </nav>
       )}
     </header>
@@ -455,9 +468,7 @@ function Footer() {
               <StartLink className={link} />
             </li>
             <li>
-              <Link to={sellerUrl('/login')} className={link}>
-                Log in
-              </Link>
+              <LoginLink className={link} />
             </li>
           </ul>
         </nav>
@@ -669,9 +680,7 @@ export default function LandingPage() {
             </SectionHead>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <StartLink />
-              <Link to={sellerUrl('/login')} className={SECONDARY}>
-                Log in
-              </Link>
+              <LoginLink className={SECONDARY} />
             </div>
             <Footer />
           </div>

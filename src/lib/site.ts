@@ -17,6 +17,12 @@ export const landingUrl = (path = '/') => (onSellerHost ? `${LANDING_URL}${path}
 /** Date of the Terms and Privacy Policy, saved when a seller accepts them. Change it whenever their text changes. */
 export const TERMS_VERSION = '2026-12-28'
 
+/** False: login buttons say "Coming soon", and /login goes to the waitlist. */
+export const LOGIN_OPEN: boolean = false
+
+/** False: sign-up buttons and /signup go to the waitlist. The backend has its own SIGNUP_OPEN in wrangler.toml. */
+export const SIGNUP_OPEN: boolean = false
+
 /** Where "Need help?" goes. */
 export const SUPPORT_HANDLE = '@AkpanSunday193'
 export const MONEY_MOVES_URL = 'https://usemoneymoves.xyz'

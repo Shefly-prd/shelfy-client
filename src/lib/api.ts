@@ -53,6 +53,10 @@ export const logoutUser = async () => {
   return apiFetch('/auth/logout', { method: 'POST' });
 };
 
+export const joinWaitlist = async (input: { name: string; email: string; phone: string; subdomain?: string }) => {
+  return apiFetch('/waitlist', { method: 'POST', body: JSON.stringify(input) }) as Promise<{ ok: true }>;
+};
+
 export const getCurrentUser = async () => {
   return apiFetch('/auth/me') as Promise<{
     user: { id: string; email: string | null; name: string | null }

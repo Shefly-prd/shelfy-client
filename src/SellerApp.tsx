@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthLanguage } from './components/AuthLanguage'
-import { onLandingHost, onSellerHost, sellerUrl } from './lib/site'
+import { LOGIN_OPEN, onLandingHost, onSellerHost, sellerUrl, SIGNUP_OPEN } from './lib/site'
 import { Toaster } from './lib/toast'
 import LandingPage from './pages/LandingPage'
 import { LegalPage } from './pages/LegalPage'
@@ -13,6 +13,7 @@ import OnboardingPage from './pages/OnboardingPage'
 import ClaimDomainPage from './pages/ClaimDomainPage'
 import SellerHome from './pages/SellerHome'
 import StorefrontPage from './pages/StorefrontPage'
+import WaitlistPage from './pages/WaitlistPage'
 
 /** Seller pages opened on shefly.store continue on account.shefly.store, sign-in links included. */
 function ToSellerApp() {
@@ -32,6 +33,7 @@ export default function SellerApp() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/terms" element={<LegalPage page="terms" />} />
           <Route path="/privacy" element={<LegalPage page="privacy" />} />
+          <Route path="/waitlist" element={<WaitlistPage />} />
           <Route path="*" element={<ToSellerApp />} />
         </Routes>
       </BrowserRouter>
@@ -44,9 +46,10 @@ export default function SellerApp() {
         <Route path="/" element={onSellerHost ? <SellerHome /> : <LandingPage />} />
         <Route path="/terms" element={<LegalPage page="terms" />} />
         <Route path="/privacy" element={<LegalPage page="privacy" />} />
+        <Route path="/waitlist" element={<WaitlistPage />} />
         <Route element={<AuthLanguage />}>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/signup" element={<SignupPage />} />
+          <Route path="/login" element={LOGIN_OPEN ? <LoginPage /> : <Navigate to="/waitlist" replace />} />
+          <Route path="/signup" element={SIGNUP_OPEN ? <SignupPage /> : <Navigate to="/waitlist" replace />} />
           <Route path="/onboarding" element={<OnboardingPage />} />
           <Route path="/claim-domain" element={<ClaimDomainPage />} />
         </Route>
